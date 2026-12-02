@@ -195,3 +195,38 @@ test('trocar pasta (signOut) esquece a pasta guardada', async () => {
   assert.equal(L.signedIn(), false);
   assert.equal(idb._store.root, undefined);
 });
+
+/* ── seleção direta da pasta da partida (ex.: MED USP_VS_POLI USP) ── */
+function poli() {
+  return D('MED USP_VS_POLI USP', [
+    D('Arremesso Convertido', [clip('Arremesso Convertido #01 - Q1 01m27s - Zeze.mp4')]),
+    D('Arremesso Errado', [clip('Arremesso Errado #01 - Q1 00m18s - Mogi.mp4')]),
+    D('Registro_eventos', [F('eventos_por_video.csv', 'evento;categoria')]),
+    D('Relatorio', [F('dados_eventos.csv', 'categoria;numero'), F('relatorio.html')])
+  ]);
+}
+
+test('selecionar direto a pasta da partida: a própria pasta é reconhecida e listada', async () => {
+  const { L } = load({ picker: async () => poli() });
+  await L.signIn();
+  const f = await L.findGameFolder(['Med Usp x Poli Usp'], M.gameKey);
+  assert.equal(f.status, 'found');
+  assert.equal(f.folder.name, 'MED USP_VS_POLI USP');
+  const r = await L.listGameFiles('', f.folder.id, M.isVideoFile);
+  assert.deepEqual(r.files.map(x => x.name).sort(), ['Arremesso Convertido #01 - Q1 01m27s - Zeze.mp4', 'Arremesso Errado #01 - Q1 00m18s - Mogi.mp4']);
+  assert.equal(r.csv.name, 'dados_eventos.csv');
+  const other = await L.findGameFolder(['Med Usp x Zumbi dos Palmares'], M.gameKey);
+  assert.equal(other.status, 'none');
+});
+
+test('pasta da partida com subpasta de mesmo jogo sem espaços: fica a de fora, sem ambiguidade', async () => {
+  const root = D('BASQUETE', [D('MEDUSP', [D('MED USP_VS_ZUMBI DOS PALMARES', [
+    D('MedUsp_vs_ZumbidosPalmares', [D('Arremesso Errado', [clip('Arremesso Errado #01 - Q1 00m45s - Leozão.mp4')])])])])]);
+  const { L } = load({ picker: async () => root });
+  await L.signIn();
+  const f = await L.findGameFolder(['Med Usp x Zumbi dos Palmares'], M.gameKey);
+  assert.equal(f.status, 'found');
+  assert.equal(f.folder.id, 'MEDUSP/MED USP_VS_ZUMBI DOS PALMARES');
+  const r = await L.listGameFiles('', f.folder.id, M.isVideoFile);
+  assert.equal(r.files.length, 1);
+});
