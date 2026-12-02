@@ -211,3 +211,44 @@ test('arquivos fora do padrão e não-vídeo', () => {
   assert.equal(cs.clips.length, 29);
   assert.ok(cs.issues.some(i => i.type === 'unparsed-file'));
 });
+
+/* ── Timeline novo: status DONE e quarto gravado em mais de um vídeo (caso real Med Usp x Poli Usp) ── */
+const csvHead = 'categoria;numero;periodo;relogio_jogo;atleta;inicio_s;video;arquivo_de_origem;status;clipe';
+const csvLine = (cat, n, q, clock, who, ini, vid, src, st) =>
+  ['Arremesso ' + cat, n, q, clock, who, ini, 'Vídeo ' + vid, src, st, 'Arremesso ' + cat + '/Arremesso ' + cat + ' #' + String(n).padStart(2, '0') + ' - ' + q + ' ' + clock + ' - ' + who + '.mp4'].map(v => '"' + v + '"').join(';');
+// Q3 em dois vídeos: o relógio do 2º vídeo recomeça do zero
+const q3 = [
+  ['Errado', 20, 'Q3', '02m37s', 'Mogi', '152.1', 3, '3Q P1.MOV'],
+  ['Errado', 25, 'Q3', '00m58s', 'Mogi', '52.6', 4, '3Q P2.MOV'],
+  ['Errado', 26, 'Q3', '02m05s', 'Mogi', '120.2', 4, '3Q P2.MOV']
+];
+const q3Files = q3.map((r, i) => ({ id: 'q' + i, name: 'Arremesso ' + r[0] + ' #' + r[1] + ' - ' + r[2] + ' ' + r[3] + ' - ' + r[4] + '.mp4' }));
+const q3Shots = () => q3.map((r, i) => ({ sid: 'p' + i, Atleta: 'Mogi', Quarto: '3Q', Tempo: '', Convertido: 'Não' }));   // ordem do log
+const q3Csv = (st) => M.parseCsv([csvHead].concat(q3.map(r => csvLine(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], st))).join('\n'));
+
+test('status DONE (Timeline novo) conta como clipe finalizado, igual a READY', () => {
+  const res = M.matchGame(q3Shots(), M.buildClipSet(q3Files, q3Csv('DONE')));
+  assert.ok(Object.values(res.links).every(l => l.status === S.OK));
+  assert.ok(!res.issues.some(i => i.type === 'csv-not-ready'));
+});
+
+test('status desconhecido (ex.: PROCESSING) continua bloqueando o vínculo', () => {
+  const res = M.matchGame(q3Shots(), M.buildClipSet(q3Files, q3Csv('PROCESSING')));
+  assert.ok(Object.values(res.links).every(l => l.status !== S.OK && l.status !== S.CHECK));
+});
+
+test('quarto gravado em dois vídeos: ordem pelo vídeo de origem do log, não pelo relógio do nome', () => {
+  const cs = M.buildClipSet(q3Files, q3Csv('DONE'));
+  assert.ok(cs.issues.some(i => i.type === 'multi-source-quarter' && /3Q P1\.MOV, 3Q P2\.MOV/.test(i.message)));
+  const res = M.matchGame(q3Shots(), cs);
+  assert.deepEqual(['p0', 'p1', 'p2'].map(s => res.links[s].clip.num), [20, 25, 26]);
+  assert.ok(!res.issues.some(i => i.type === 'order-mismatch'));
+});
+
+test('mesmo atleta/quarto/relógio em vídeos de origem diferentes não é duplicata', () => {
+  const rows = [['Errado', 1, 'Q3', '00m58s', 'Mogi', '52', 3, '3Q P1.MOV'], ['Errado', 2, 'Q3', '00m58s', 'Mogi', '52', 4, '3Q P2.MOV']];
+  const files = rows.map((r, i) => ({ id: 'd' + i, name: 'Arremesso Errado #0' + r[1] + ' - Q3 00m58s - Mogi.mp4' }));
+  const cs = M.buildClipSet(files, M.parseCsv([csvHead].concat(rows.map(r => csvLine(...r, 'DONE'))).join('\n')));
+  assert.ok(!cs.issues.some(i => i.type === 'duplicate-clip'));
+  assert.ok(cs.clips.every(c => !c.flag));
+});
