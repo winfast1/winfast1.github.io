@@ -122,12 +122,21 @@
     return guard(walk(rootHandle, '', 1)).then(function () { dirIndex = list; return list; });
   }
 
-  // Procura a pasta da partida em qualquer nível (BASQUETE/MEDUSP/<partida>), por nome tolerante.
+  // Procura a pasta da partida em qualquer nível, por nome tolerante. A própria pasta selecionada também
+  // conta: vale escolher a raiz (BASQUETE, todas as partidas) ou direto a pasta da partida (MED USP_VS_POLI USP).
   function findGameFolder(candidateNames, keyFn) {
     if (!signedIn()) return Promise.reject(new Error('Pasta de vídeos não conectada.'));
     return buildIndex().then(function (dirs) {
       var keys = candidateNames.filter(Boolean).map(keyFn);
-      var hits = dirs.filter(function (d) { return keys.indexOf(keyFn(d.name)) >= 0; });
+      var all = [{ id: ROOT_ID, name: rootHandle.name, handle: rootHandle, depth: 0 }].concat(dirs);
+      var hits = all.filter(function (d) { return keys.indexOf(keyFn(d.name)) >= 0; });
+      if (!hits.length) {
+        // nome sem espaços (MedUsp_vs_ZumbidosPalmares ≡ Med Usp x Zumbi dos Palmares)
+        var compact = function (k) { return String(k).replace(/ /g, ''); }, ckeys = keys.map(compact);
+        hits = all.filter(function (d) { return ckeys.indexOf(compact(keyFn(d.name))) >= 0; });
+      }
+      // pasta da partida dentro de outra que também corresponde: fica a de fora (a listagem desce até 3 níveis)
+      hits = hits.filter(function (h) { return !hits.some(function (o) { return o !== h && isInside(h.id, o.id); }); });
       if (hits.length === 1) return { status: 'found', folder: { id: hits[0].id, name: hits[0].name }, driveId: '' };
       if (hits.length > 1) return { status: 'ambiguous', folders: hits.map(function (h) { return { id: h.id, name: h.id }; }) };
       var av = dirs.filter(function (d) { return d.depth >= 2; });
@@ -135,7 +144,10 @@
     });
   }
 
+  var ROOT_ID = '.';
+  function isInside(id, parentId) { return parentId === ROOT_ID ? id !== ROOT_ID : id.indexOf(parentId + '/') === 0; }
   function handleOfDir(id) {
+    if (id === ROOT_ID) return rootHandle ? { id: ROOT_ID, name: rootHandle.name, handle: rootHandle } : null;
     return dirIndex.filter(function (d) { return d.id === id; })[0];
   }
 
