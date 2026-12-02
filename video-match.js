@@ -17,6 +17,8 @@
   'use strict';
 
   var VIDEO_EXT = /\.(mp4|m4v|mov|webm)$/i;
+  // Status de clipe finalizado no log do Timeline: versões antigas gravam READY, as novas DONE.
+  var FINISHED_STATUS = /^(READY|DONE|COMPLETED?|FINISHED|OK|CONCLU[IÍ]DO)$/i;
   var CLIP_RE = /^Arremesso\s+(Convertido|Errado)\s+#(\d+)\s*-\s*([A-Za-z]+\d*)\s+(\d+)m(\d+)s\s*-\s*(.+?)\.(mp4|m4v|mov|webm)$/i;
 
   var STATUS = {
@@ -105,15 +107,13 @@
     dupGroups(function (c) { return c.made + ':' + c.num; }).forEach(function (grp) {
       issues.push({ level: 'warn', type: 'duplicate-number', message: 'Número repetido (' + (grp[0].made ? 'Convertido' : 'Errado') + ' #' + pad(grp[0].num) + ') em clipes diferentes: ' + grp.map(function (c) { return c.fileName; }).join(' | ') });
     });
-    dupGroups(function (c) { return [c.made, c.q, c.clockSec, norm(c.athlete)].join(':'); }).forEach(function (grp) {
-      if (grp.every(function (c) { return c.flag === STATUS.DUPLICATE; })) return;
-      grp.forEach(function (c) { c.flag = STATUS.DUPLICATE; });
-      issues.push({ level: 'error', type: 'duplicate-clip', message: 'Clipes duplicados (mesmo atleta, quarto, tempo e resultado): ' + grp.map(function (c) { return c.fileName; }).join(' | ') });
-    });
 
     // Cruzamento com o log do app de timeline (dados_eventos.csv)
     if (csvRows) {
-      var byName = {}, byId = {}, seenClip = {};
+      var byName = {}, byId = {}, seenClip = {}, srcOrder = {}, nSrc = 0;
+      // Ordem dos vídeos de origem: "Vídeo N" do log; senão, ordem de aparição do arquivo de origem.
+      csvRows.forEach(function (r) { var k = r.arquivo_de_origem || r.video || ''; if (k && !(k in srcOrder)) srcOrder[k] = ++nSrc; });
+      var srcIndex = function (r) { var m = /(\d+)/.exec(r.video || ''); return m ? +m[1] : (srcOrder[r.arquivo_de_origem || r.video || ''] || null); };
       clips.forEach(function (c) {
         byName[c.fileName] = c;
         var id = [c.made, c.num, c.q, norm(c.athlete)].join(':');
@@ -129,7 +129,9 @@
           return;
         }
         seenClip[c.fileName] = true;
-        if (r.status && r.status.toUpperCase() !== 'READY') {
+        var vi = srcIndex(r), st0 = parseFloat(String(r.inicio_s == null ? '' : r.inicio_s).replace(',', '.'));
+        if (vi != null && !isNaN(st0)) { c.vid = vi; c.start = st0; c.src = r.arquivo_de_origem || r.video || ''; }
+        if (r.status && !FINISHED_STATUS.test(r.status.trim())) {
           c.flag = c.flag || STATUS.CONFLICT;
           issues.push({ level: 'error', type: 'csv-not-ready', message: 'Clipe ainda não finalizado no log (status ' + r.status + '): ' + c.fileName });
         }
@@ -149,6 +151,27 @@
       });
     }
 
+    // Tempo cronológico de cada clipe. O relógio do nome do arquivo é o tempo DENTRO do vídeo de origem e
+    // recomeça do zero quando um quarto é gravado em mais de um vídeo (ex.: 3Q P1.MOV e 3Q P2.MOV);
+    // com o log, a ordem é (vídeo de origem, início do clipe). Sem log completo, vale o relógio do nome.
+    var csvTime = clips.length > 0 && clips.every(function (c) { return c.vid != null; });
+    clips.forEach(function (c) { c.t = csvTime ? c.vid * 1e6 + c.start : c.clockSec; });
+    if (csvTime) {
+      var qSrc = {};
+      clips.forEach(function (c) { (qSrc[c.q] = qSrc[c.q] || {})[c.src] = c.vid; });
+      Object.keys(qSrc).forEach(function (q) {
+        var srcs = Object.keys(qSrc[q]).sort(function (a, b) { return qSrc[q][a] - qSrc[q][b]; });
+        if (srcs.length > 1) issues.push({ level: 'info', type: 'multi-source-quarter', message: q + ' gravado em ' + srcs.length + ' vídeos (' + srcs.join(', ') + '): o relógio recomeça em cada vídeo, então a ordem dos clipes segue o log.' });
+      });
+    }
+
+    // Duplicidades: mesmo atleta, quarto, resultado e instante no MESMO vídeo de origem
+    dupGroups(function (c) { return [c.made, c.q, c.vid == null ? '' : c.vid, c.clockSec, norm(c.athlete)].join(':'); }).forEach(function (grp) {
+      if (grp.every(function (c) { return c.flag === STATUS.DUPLICATE; })) return;
+      grp.forEach(function (c) { c.flag = STATUS.DUPLICATE; });
+      issues.push({ level: 'error', type: 'duplicate-clip', message: 'Clipes duplicados (mesmo atleta, quarto, tempo e resultado): ' + grp.map(function (c) { return c.fileName; }).join(' | ') });
+    });
+
     // Lacunas de numeração (provável clipe apagado/não exportado)
     [true, false].forEach(function (made) {
       var nums = clips.filter(function (c) { return c.made === made; }).map(function (c) { return c.num; });
@@ -164,6 +187,7 @@
   }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function clipTime(c) { return c.t != null ? c.t : c.clockSec; }
 
   // "08:23" → segundos. Retorna NaN se não houver relógio.
   function clockToSec(t) {
@@ -288,7 +312,7 @@
         issues.push({ level: 'error', type: 'count-mismatch', message: 'Divergência de contagem em ' + who + ': log ' + ss.length + ' × clipes ' + cs.length + ' — nenhum vinculado.' });
         return;
       }
-      cs.sort(function (a, b) { return a.clockSec - b.clockSec || a.num - b.num; });
+      cs.sort(function (a, b) { return clipTime(a) - clipTime(b) || a.num - b.num; });
       var order = ss.map(function (s) { return { s: s, e: clockToSec(s.Tempo) }; });
       var hasClock = order.every(function (o) { return !isNaN(o.e); });
       // Dentro do grupo a ordem cronológica vem do log; usa o relógio quando disponível, senão o índice.
@@ -325,7 +349,7 @@
         for (var i = 0; i < arr.length; i++) for (var j = 0; j < arr.length; j++) {
           if (i === j) continue;
           // i vem antes de j no log (segundo o sentido do relógio) por mais que a tolerância…
-          if (sign * (arr[j].e - arr[i].e) > TOL && arr[i].clip.clockSec > arr[j].clip.clockSec + TOL) {
+          if (sign * (arr[j].e - arr[i].e) > TOL && clipTime(arr[i].clip) > clipTime(arr[j].clip) + TOL) {
             bad[arr[i].s.sid] = true; bad[arr[j].s.sid] = true;
           }
         }
