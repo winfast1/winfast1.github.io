@@ -2872,12 +2872,17 @@ var ZONE_LABEL_RIGHT={
   'Corner direito':[550,302],'Corner esquerdo':[550,18],'45º direita':[452,270],'45º esquerda':[452,50],'Meio 3pts':[385,160]
 };
 
+// Desvio vs referência (pontos percentuais): 3 níveis, faixa neutra de ±5 (decisão D-03).
+// Laranja é da marca e significa "Intermediário" na legenda; não é usado para "abaixo".
 function devColor(dev){
-  if(dev>14)return'var(--good-600)';
-  if(dev>5)return'var(--good-400)';
-  if(dev>-5)return'var(--muted-2)';
-  if(dev>-14)return'var(--orange-500)';
-  return'var(--neg-fill)';
+  if(dev>=5)return'var(--pos-fill)';
+  if(dev<=-5)return'var(--neg-fill)';
+  return'var(--muted-2)';
+}
+function devTextColor(dev){
+  if(dev>=5)return'var(--pos)';
+  if(dev<=-5)return'var(--neg)';
+  return'var(--muted)';
 }
 function pctColor(pct){
   if(pct>=60)return'var(--good-600)';
@@ -3047,7 +3052,7 @@ function paintDivZones(shots,cardId,zoneRef){
     hasAny=true;
     var pct=Math.round(d.m/d.a*100),ref=(zoneRef&&zoneRef[zone])||40,dev=pct-ref;
     var dim=d.a<3,bw=Math.min(46,Math.abs(dev)/20*46),col=devColor(dev);
-    var devCol=dev>0?'var(--pos)':dev<0?'var(--neg)':'var(--muted)';
+    var devCol=devTextColor(dev);
     return'<div class="wf-zonehit" data-zone="'+zone+'" onmouseenter="wfZoneHi(this.dataset.zone)" onmouseleave="wfZoneHi(null)"'
       +' style="margin-bottom:7px;padding:4px 6px;margin-left:-6px;margin-right:-6px;border-radius:6px;'+(dim?'opacity:.4;':'')+'cursor:default;">'
       +'<div style="display:flex;align-items:center;font-size:11px;margin-bottom:3px;">'
