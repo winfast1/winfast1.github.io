@@ -4241,6 +4241,25 @@ window.setPlrT=function(v){SEL.plrT=v;paintPlayer();};
 window.setPlrR=function(v){SEL.plrR=v;paintPlayer();};
 window.setPlrView=function(v){SEL.plrView=v;paintPlayer();};
 
+// Saldo (+/-) por jogo — barras divergentes a partir do zero (DESIGN.md, decisão D-02).
+// Negativo cresce para a esquerda (vermelho), positivo para a direita (verde); escala = maior |saldo| do atleta.
+// Grade de 3 colunas: o eixo zero fica alinhado em todas as linhas. Jogo sem o atleta no box score: "não jogou".
+function wfSaldoBars(name,gids,maxAbs){
+  var rows=gids.map(function(g){
+    var d=LD[name]&&LD[name][g.id];
+    var pm=d?(d.pm||0):0, col=pm>0?C.good:pm<0?C.bad:C.mut, w=Math.abs(pm)/maxAbs*50;
+    var bar=(!d||!pm)?'':'<div style="position:absolute;top:0;height:100%;background:'+col+';'+(pm<0?'right:50%;border-radius:4px 0 0 4px;':'left:50%;border-radius:0 4px 4px 0;')+'width:'+w+'%;"></div>';
+    var val=d?'<span style="font-size:13px;font-weight:700;color:'+col+';text-align:right;font-variant-numeric:tabular-nums;">'+(pm>0?'+':'')+pm+'</span>'
+      :'<span style="font-size:11px;color:'+C.mut+';text-align:right;white-space:nowrap;">não jogou</span>';
+    return '<span style="font-size:12px;color:'+C.mut+';">vs '+g.adv+'</span>'
+      +'<div style="height:8px;position:relative;background:var(--border-soft);border-radius:4px;'+(d?'':'opacity:.45;')+'">'+bar
+      +'<div style="position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--border-strong);"></div></div>'+val;
+  }).join('');
+  var scale='<span></span><div style="display:flex;justify-content:space-between;font-size:10.5px;color:'+C.mut2+';font-variant-numeric:tabular-nums;margin-top:-3px;"><span>-'+maxAbs+'</span><span>0</span><span>+'+maxAbs+'</span></div><span></span>';
+  return '<div style="font-size:10.5px;color:'+C.mut2+';margin:-4px 0 8px;">← adversário pontuou mais &nbsp;·&nbsp; equipe pontuou mais →</div>'
+    +'<div style="display:grid;grid-template-columns:max-content minmax(0,1fr) minmax(34px,max-content);column-gap:10px;row-gap:7px;align-items:center;">'+rows+scale+'</div>';
+}
+
 window.paintPlayer=function(){
   var players=playerAgg(), p=players.filter(function(x){return x.n===SEL.plr;})[0]; if(!p)return;
   var fga=p.FG2A+p.FG3A, fgm=p.FG2M+p.FG3M;
@@ -4360,7 +4379,7 @@ window.paintPlayer=function(){
     +advCard('Deflex.', p.DEFL, '')
     +'</div>'
     +'<div style="font-size:13px;font-weight:600;margin:18px 0 10px;">Saldo (+/-) por jogo</div>'
-    +gids.map(function(g){var d=LD[p.n]&&LD[p.n][g.id];var pm=d?(d.pm||0):0;var pct=Math.abs(pm)/maxAbs*100;var col=pm>0?C.good:pm<0?C.bad:C.mut;return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;"><span style="font-size:12px;color:'+C.mut+';min-width:80px;">vs '+g.adv+'</span><div style="flex:1;height:8px;background:var(--border-soft);border-radius:4px;overflow:hidden;"><div style="width:'+pct+'%;height:100%;background:'+col+';"></div></div><span style="font-size:13px;font-weight:700;color:'+col+';min-width:34px;text-align:right;">'+(pm>0?'+':'')+pm+'</span></div>';}).join('')
+    +wfSaldoBars(p.n,gids,maxAbs)
     +'</div>';
   // glossário
   adv+='<div class="wf-card" style="margin-top:16px;"><div style="font-size:14px;font-weight:600;margin-bottom:10px;">Glossário</div>'
