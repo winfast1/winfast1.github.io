@@ -22,6 +22,9 @@
   var lastError = '';
   var running = 0, waiting = [], MAXPAR = 3;
 
+  // Período por extenso para exibição ("1º quarto"); usa o mesmo rótulo do site (wfPeriodo, DESIGN.md D-01).
+  // O valor bruto s.Quarto ('1Q'…) continua sendo o usado na vinculação dos vídeos.
+  function periodo(q) { return typeof window.wfPeriodo === 'function' ? window.wfPeriodo(q, true) : q; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   function init(h) {
@@ -227,7 +230,7 @@
     var conv = s.Convertido === 'Sim';
     return {
       title: s.Atleta + ' · ' + (conv ? 'Arremesso convertido' : 'Arremesso errado'),
-      sub: 'J' + s.jogo_id + ' vs ' + s.adv + ' · ' + s.Quarto + (s.Tempo ? ' ' + s.Tempo : '') + ' · ' + s.Tipo
+      sub: 'J' + s.jogo_id + ' vs ' + s.adv + ' · ' + periodo(s.Quarto) + (s.Tempo ? ' ' + s.Tempo : '') + ' · ' + s.Tipo
     };
   }
 
@@ -305,7 +308,7 @@
       else right = '<span class="wfv-li-st">' + esc(!on ? 'pasta não conectada' : st ? (M.STATUS_LABEL[st] || st) : (g && g.state === 'error' ? 'erro' : 'localizando…')) + '</span>';
       return '<li data-sid="' + esc(s.sid) + '"><span class="wfv-res ' + (conv ? 'wfv-made' : 'wfv-miss') + '">' + (conv ? '●' : '✕') + '</span>' +
         '<span class="wfv-li-t"><b>' + esc(s.Atleta) + '</b> · ' + (conv ? 'convertido' : 'errado') +
-        '<br><span class="wfv-li-sub">J' + esc(s.jogo_id) + ' vs ' + esc(s.adv) + ' · ' + esc(s.Quarto) + (s.Tempo ? ' ' + esc(s.Tempo) : '') + ' · ' + esc(s.Tipo) + '</span></span>' + right + '</li>';
+        '<br><span class="wfv-li-sub">J' + esc(s.jogo_id) + ' vs ' + esc(s.adv) + ' · ' + esc(periodo(s.Quarto)) + (s.Tempo ? ' ' + esc(s.Tempo) : '') + ' · ' + esc(s.Tipo) + '</span></span>' + right + '</li>';
     }).join('') + '</ul>';
     return h;
   }

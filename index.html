@@ -1508,7 +1508,7 @@ function renderQuinteto(gid){
 
     var qHtml = '';
     if(par){
-      var qLbls = ['1º Q','2º Q','3º Q','4º Q'];
+      var qLbls = [1,2,3,4].map(function(n){return wfPeriodo(n,true);});
       qHtml = '<div style="display:flex;gap:20px;justify-content:center;margin-top:18px;flex-wrap:wrap;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);">';
       qLbls.forEach(function(lbl,i){
         var pu = par.usp[i]||0, pa = par.adv[i]||0;
@@ -2700,7 +2700,7 @@ function paintDots(shots, dotsId){
   g.innerHTML=shots.map(function(s){
     var x=(s.X_pct/100)*600,y=(s.Y_pct/100)*320,conv=s.Convertido==='Sim';
     var st=vOn&&V.signedIn()?V.statusOf(s.sid):null, playable=(st==='ok'||st==='check');   /* contorno só com a pasta liberada nesta sessão */
-    var tip='<title>'+s.Atleta+' · J'+s.jogo_id+' vs '+s.adv+' · '+s.Tipo+' · '+s.Quarto+' · '+(conv?'Converteu':'Errou')+(s.Assistencia?' · Assist: '+s.Assistencia:'')+(playable?' · ▶ clique para ver o vídeo'+(st==='check'?' (conferir)':''):'')+'</title>';
+    var tip='<title>'+s.Atleta+' · J'+s.jogo_id+' vs '+s.adv+' · '+s.Tipo+' · '+wfPeriodo(s.Quarto,true)+' · '+(conv?'Converteu':'Errou')+(s.Assistencia?' · Assist: '+s.Assistencia:'')+(playable?' · ▶ clique para ver o vídeo'+(st==='check'?' (conferir)':''):'')+'</title>';
     var ring=playable?'<circle cx="'+x+'" cy="'+y+'" r="10" fill="none" stroke="'+(st==='ok'?'var(--on-dark)':'var(--amber-500)')+'" stroke-width="1.6"'+(st==='check'?' stroke-dasharray="3 2"':'')+'/>':'';
     var hit=vOn?'<circle cx="'+x+'" cy="'+y+'" r="11" fill="transparent"/>':'';
     var attrs=vOn?' data-sid="'+s.sid+'" onclick="WFVideo.openShot(this.getAttribute(\'data-sid\'))"':'';
@@ -3137,13 +3137,23 @@ function calcRuns(tl){
   runs.sort(function(a,b){return a.startT-b.startT;});
   return runs;
 }
+// Rótulo de período para EXIBIÇÃO (DESIGN.md, decisão D-01). O valor interno continua '1Q'…'4Q'
+// nos dados, filtros, cálculos e vídeos; só o texto mostrado muda. Sem a letra Q, que na Barlow parece zero.
+//   wfPeriodo('1Q') → '1º'  (onde a palavra "quarto" já está ao lado: filtros, gráficos "por quarto")
+//   wfPeriodo('1Q',true) → '1º quarto'  (dicas, vídeo, evolução do placar)
+// Aceita também o número (1…4). Valor desconhecido é devolvido como veio.
+function wfPeriodo(q,longo){
+  var m=String(q==null?'':q).match(/^\s*(?:([1-9])Q|Q([1-9])|([1-9]))\s*$/i);
+  if(!m) return q==null?'':String(q);
+  return (m[1]||m[2]||m[3])+'º'+(longo?' quarto':'');
+}
 function clockLabel(t){
   var q=Math.min(4,Math.floor(t/600)+1);
   var elapsed=t-(q-1)*600;
   var rem=Math.max(0,600-elapsed);
   var mm=Math.floor(rem/60), ss=Math.round(rem%60);
   if(ss===60){ss=0;mm+=1;}
-  return q+'Q '+mm+':'+(ss<10?'0':'')+ss;
+  return wfPeriodo(q,true)+' '+mm+':'+(ss<10?'0':'')+ss;
 }
 
 Object.assign(window,{getQtrScores:getQtrScores, boxRows:boxRows, boxRowsAdv:boxRowsAdv, calcRuns:calcRuns, clockLabel:clockLabel});
@@ -3244,12 +3254,12 @@ function renderJogos(){
       var ux=gx+offX, ax=ux+barW+bgap;
       var uH=(q.usp/niceMax)*qplotH, aH=(q.adv/niceMax)*qplotH;
       var uY=qpadT+qplotH-uH, aY=qpadT+qplotH-aH;
-      qBars+=roundTopRect(ux,uY,barW,uH,5,'var(--team)','Med Usp · '+(i+1)+'Q · '+q.usp+' pts',i*90)
+      qBars+=roundTopRect(ux,uY,barW,uH,5,'var(--team)','Med Usp · '+wfPeriodo(i+1,true)+' · '+q.usp+' pts',i*90)
         +'<text x="'+(ux+barW/2)+'" y="'+(uY-9)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">'+q.usp+'</text>'
-        +roundTopRect(ax,aY,barW,aH,5,advBlue,g.adv+' · '+(i+1)+'Q · '+q.adv+' pts',i*90+45)
+        +roundTopRect(ax,aY,barW,aH,5,advBlue,g.adv+' · '+wfPeriodo(i+1,true)+' · '+q.adv+' pts',i*90+45)
         +'<text x="'+(ax+barW/2)+'" y="'+(aY-9)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+advBlue+'">'+q.adv+'</text>';
       var gcx=gx+groupW/2, uspWon=q.usp>=q.adv;
-      qLabels+='<text x="'+gcx+'" y="'+(qpadT+qplotH+22)+'" text-anchor="middle" font-size="12.5" fill="'+C.mut+'" font-weight="600">Q'+(i+1)+'</text>'
+      qLabels+='<text x="'+gcx+'" y="'+(qpadT+qplotH+22)+'" text-anchor="middle" font-size="12.5" fill="'+C.mut+'" font-weight="600">'+wfPeriodo(i+1)+'</text>'
         +'<text x="'+gcx+'" y="'+(qpadT+qplotH+40)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+(uspWon?C.good:C.bad)+'">'+q.usp+'-'+q.adv+'</text>';
     });
     var qAvgPts=qAvgY.map(function(y,i){return {x:qpadL+i*groupW+groupW/2, y:y};});
@@ -3257,7 +3267,7 @@ function renderJogos(){
       +qAvgPts.map(function(p,i){return '<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="var(--muted)" opacity="0.85"/><text x="'+p.x+'" y="'+(p.y-9)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)" stroke="#fff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">'+fmt(qAvg[i],1)+'</text>';}).join('');
     html+='<div class="wf-card" id="qtr-wrap" style="display:none;margin-bottom:16px;">'
       +'<div style="font-size:14px;font-weight:600;margin-bottom:4px;">Pontuação por quarto</div>'
-      +'<div style="display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap;"><span class="wf-zonelegend"><span class="wf-dot" style="background:var(--team);border-radius:50%;"></span>Med Usp</span><span class="wf-zonelegend"><span class="wf-dot" style="background:'+advBlue+';border-radius:50%;"></span>'+g.adv+'</span><span class="wf-zonelegend"><svg width="18" height="9"><line x1="1" y1="4.5" x2="17" y2="4.5" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.7"/></svg>Média da temporada por quarto</span><span style="display:flex;gap:14px;">'+qAvg.map(function(v,i){return '<span style="display:inline-flex;align-items:baseline;gap:4px;"><span style="color:'+C.mut+';font-weight:700;">Q'+(i+1)+'</span><span style="color:var(--muted);font-weight:700;">'+fmt(v,1)+'</span></span>';}).join('')+'</span></div>'
+      +'<div style="display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap;"><span class="wf-zonelegend"><span class="wf-dot" style="background:var(--team);border-radius:50%;"></span>Med Usp</span><span class="wf-zonelegend"><span class="wf-dot" style="background:'+advBlue+';border-radius:50%;"></span>'+g.adv+'</span><span class="wf-zonelegend"><svg width="18" height="9"><line x1="1" y1="4.5" x2="17" y2="4.5" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.7"/></svg>Média da temporada por quarto</span><span style="display:flex;gap:14px;">'+qAvg.map(function(v,i){return '<span style="display:inline-flex;align-items:baseline;gap:4px;"><span style="color:'+C.mut+';font-weight:700;">'+wfPeriodo(i+1)+'</span><span style="color:var(--muted);font-weight:700;">'+fmt(v,1)+'</span></span>';}).join('')+'</span></div>'
       +'<svg viewBox="0 0 '+QW+' '+QH+'" style="width:100%;height:auto;display:block;">'+qGrid+qBars+qAvgLine+qLabels+'</svg>'
       +'</div>';
   }
@@ -3293,7 +3303,7 @@ function renderJogos(){
     };
     var tlGrid='';
     for(var qb=1;qb<4;qb+=2){var bx=tp+(qb/4)*(TW-tp*2);tlGrid+='<rect x="'+bx+'" y="'+tp+'" width="'+((TW-tp*2)/4)+'" height="'+(TH-tp*2)+'" fill="var(--ink)" fill-opacity="0.03"/>';}
-    for(var q2=0;q2<=4;q2++){var xx=tp+(q2/4)*(TW-tp*2);tlGrid+='<line x1="'+xx+'" y1="'+tp+'" x2="'+xx+'" y2="'+(TH-tp)+'" stroke="var(--border)" stroke-width="1"/>'+(q2<4?'<text x="'+(xx+(TW-tp*2)/8)+'" y="'+(TH-tp+22)+'" text-anchor="middle" font-size="12.5" font-weight="600" fill="'+C.mut+'">'+(q2+1)+'Q</text>':'');}
+    for(var q2=0;q2<=4;q2++){var xx=tp+(q2/4)*(TW-tp*2);tlGrid+='<line x1="'+xx+'" y1="'+tp+'" x2="'+xx+'" y2="'+(TH-tp)+'" stroke="var(--border)" stroke-width="1"/>'+(q2<4?'<text x="'+(xx+(TW-tp*2)/8)+'" y="'+(TH-tp+22)+'" text-anchor="middle" font-size="12.5" font-weight="600" fill="'+C.mut+'">'+wfPeriodo(q2+1,true)+'</text>':'');}
     for(var vv=0;vv<=maxPts;vv+=10){var yy=TH-tp-(vv/maxPts)*(TH-tp*2);tlGrid+='<line x1="'+tp+'" y1="'+yy+'" x2="'+(TW-tp)+'" y2="'+yy+'" stroke="var(--border-soft)" stroke-width="1"/><text x="'+(tp-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10.5" fill="'+C.mut+'">'+vv+'</text>';}
 
     var hoverEls = '<g id="evo-hover" style="opacity:0;pointer-events:none;">'
@@ -3493,7 +3503,7 @@ function renderRunsPanel(g, allRuns, onlyTeam, onlyLbl){
           return '<div style="display:flex;align-items:center;gap:14px;padding:9px 4px;border-bottom:1px solid var(--border-soft);font-size:13px;">'
             +'<span style="color:'+C.mut+';font-variant-numeric:tabular-nums;min-width:150px;">'+clockLabel(r.startT)+' → '+clockLabel(r.endT)+'</span>'
             +'<span style="font-weight:600;color:'+col+';flex:1;">'+name+'</span>'
-            +'<span style="font-weight:800;font-size:15px;color:'+col+';">'+r.pts+'-0</span>'
+            +'<span style="font-weight:800;font-size:15px;color:'+col+';white-space:nowrap;">'+r.pts+'-0</span>'
             +'</div>';
         }).join('')
       : '<div style="font-size:12px;color:'+C.mut2+';">Nenhuma corrida'+(onlyTeam?' de '+onlyLbl:'')+' atingiu '+min+' pontos neste jogo.</div>')
@@ -3543,7 +3553,7 @@ function paintEvoAt(t,x){
   var q=Math.min(4,Math.floor(t/600)+1);
   var secInQ=Math.max(0,Math.round(t-(q-1)*600));
   var mm=Math.floor(secInQ/60), ss=secInQ%60;
-  var timeLabel=q+'Q · '+mm+':'+(ss<10?'0':'')+ss;
+  var timeLabel=wfPeriodo(q,true)+' · '+mm+':'+(ss<10?'0':'')+ss;
 
   var boxW=134, gap=12, tipX=x+gap;
   if(tipX+boxW>st.TW-4) tipX=x-gap-boxW;
@@ -3902,7 +3912,7 @@ function renderShotchart(){
   var html='<div style="display:flex;gap:16px;flex-wrap:wrap;" class="wf-body"><div style="flex:2;min-width:320px;"><div class="wf-card">'
     +'<div style="font-size:14px;font-weight:600;margin-bottom:12px;">Mapa de arremessos</div>'
     +'<div class="gp-row"><span>Jogo</span>'+gamePicker({id:'sc',label:'Jogos do Shot Chart',mode:'multi',games:GAMES,sel:SEL.scG,onChange:function(sel){SEL.scG=sel;renderShotchart();}})+'</div>'
-    +chipRow('Quarto',[{v:'all',l:'Todos'},{v:'1Q',l:'1Q'},{v:'2Q',l:'2Q'},{v:'3Q',l:'3Q'},{v:'4Q',l:'4Q'}],SEL.scQ,'setSCQ')
+    +chipRow('Quarto',[{v:'all',l:'Todos'},{v:'1Q',l:wfPeriodo('1Q')},{v:'2Q',l:wfPeriodo('2Q')},{v:'3Q',l:wfPeriodo('3Q')},{v:'4Q',l:wfPeriodo('4Q')}],SEL.scQ,'setSCQ')
     +chipRow('Tipo',[{v:'all',l:'Todos'},{v:'2pts',l:'2 pts'},{v:'3pts',l:'3 pts'}],SEL.scT,'setSCT')
     +chipRow('Resultado',[{v:'all',l:'Todos'},{v:'Sim',l:'Convertidos'},{v:'Não',l:'Errados'}],SEL.scR,'setSCR')
     +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><span style="font-size:10px;color:'+C.mut+';text-transform:uppercase;letter-spacing:.04em;min-width:52px;">Jogador</span>'
@@ -4252,7 +4262,7 @@ window.paintPlayer=function(){
     +'</div>';
   // filtros do mapa
   var gchips=gamePicker({id:'plr',label:'Jogos do mapa do jogador',mode:'multi',games:GAMES,sel:SEL.plrG,onChange:function(sel){SEL.plrG=sel;paintPlayer();}});
-  var qchips=[{v:'all',l:'Todos'},{v:'1Q',l:'1Q'},{v:'2Q',l:'2Q'},{v:'3Q',l:'3Q'},{v:'4Q',l:'4Q'}].map(function(o){var on=o.v===SEL.plrQ;return '<button class="wf-chip'+(on?' on':'')+'" onclick="setPlrQ(\''+o.v+'\')">'+o.l+'</button>';}).join('');
+  var qchips=[{v:'all',l:'Todos'},{v:'1Q',l:wfPeriodo('1Q')},{v:'2Q',l:wfPeriodo('2Q')},{v:'3Q',l:wfPeriodo('3Q')},{v:'4Q',l:wfPeriodo('4Q')}].map(function(o){var on=o.v===SEL.plrQ;return '<button class="wf-chip'+(on?' on':'')+'" onclick="setPlrQ(\''+o.v+'\')">'+o.l+'</button>';}).join('');
   var tchips=[{v:'all',l:'Todos'},{v:'2pts',l:'2 pts'},{v:'3pts',l:'3 pts'}].map(function(o){var on=o.v===SEL.plrT;return '<button class="wf-chip'+(on?' on':'')+'" onclick="setPlrT(\''+o.v+'\')">'+o.l+'</button>';}).join('');
   var rchips=[{v:'all',l:'Todos'},{v:'Sim',l:'Convertidos'},{v:'Não',l:'Errados'}].map(function(o){var on=o.v===SEL.plrR;return '<button class="wf-chip'+(on?' on':'')+'" onclick="setPlrR(\''+o.v+'\')">'+o.l+'</button>';}).join('');
   // aproveitamento por zona vs time
@@ -4610,7 +4620,7 @@ window.paintPlayer = function(){
     var lgrid='';
     for(var gk=0;gk<=lmax;gk+=lstep){var gy=ly(gk);lgrid+='<line x1="'+lpadL+'" y1="'+gy+'" x2="'+(LW-lpadR)+'" y2="'+gy+'" stroke="'+(gk===0?'var(--border-strong)':'var(--border-soft)')+'" stroke-width="'+(gk===0?'1.2':'1')+'"'+(gk===0?'':' stroke-dasharray="2 6"')+'/><text x="'+(lpadL-10)+'" y="'+(gy+4)+'" text-anchor="end" font-size="10.5" fill="'+C.mut2+'" font-variant-numeric="tabular-nums">'+gk+'</text>';}
     var laxis='<line x1="'+lpadL+'" y1="'+(lpadT+lplotH)+'" x2="'+(LW-lpadR)+'" y2="'+(lpadT+lplotH)+'" stroke="var(--border)" stroke-width="1.2"/>';
-    var lxlab=''; for(var qi=0;qi<4;qi++){laxis+='<line x1="'+lx(qi)+'" y1="'+(lpadT+lplotH)+'" x2="'+lx(qi)+'" y2="'+(lpadT+lplotH+5)+'" stroke="var(--border)" stroke-width="1.2"/>';lxlab+='<text x="'+lx(qi)+'" y="'+(lpadT+lplotH+26)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">'+(qi+1)+'Q</text>';}
+    var lxlab=''; for(var qi=0;qi<4;qi++){laxis+='<line x1="'+lx(qi)+'" y1="'+(lpadT+lplotH)+'" x2="'+lx(qi)+'" y2="'+(lpadT+lplotH+5)+'" stroke="var(--border)" stroke-width="1.2"/>';lxlab+='<text x="'+lx(qi)+'" y="'+(lpadT+lplotH+26)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">'+wfPeriodo(qi+1)+'</text>';}
     var lst=wfSeriesStats(tot);
     var lbg=wfChartBg({n:4,X:lx,Y:ly,x0:lpadL,x1:LW-lpadR,yTop:lpadT,yBot:lpadT+lplotH,mean:lst.mean,sd:lst.sd,col:C.goldFill});
     var lref=wfRefLine(lpadL,LW-lpadR,ly(lst.mean),C.goldFill,'MÉDIA');
@@ -4619,15 +4629,15 @@ window.paintPlayer = function(){
     var bestQ=tot.indexOf(Math.max.apply(null,tot));
     var totArea='<polygon fill="'+C.team+'" fill-opacity="0.09" points="'+lx(0)+','+(lpadT+lplotH)+' '+tot.map(function(v,i){return lx(i)+','+ly(v);}).join(' ')+' '+lx(3)+','+(lpadT+lplotH)+'"/>';
     var totLine='<polyline class="ln" fill="none" stroke="'+C.team+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" points="'+tot.map(function(v,i){return lx(i)+','+ly(v);}).join(' ')+'"/>'
-      +tot.map(function(v,i){var hl=i===bestQ;var out=wfShowBand(lst)&&Math.abs(v-lst.mean)>lst.sd;return wfDot(lx(i),ly(v),C.team,out||hl,i===3)+'<text x="'+lx(i)+'" y="'+(ly(v)-15)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+C.navy+'" pointer-events="none">'+v+'</text><circle class="pt" cx="'+lx(i)+'" cy="'+ly(v)+'" r="15" fill="transparent" style="cursor:pointer;"><title>'+p.n+' · '+(i+1)+'Q · '+v+' pts no total · média '+fmt(lst.mean,1)+(hl?' · melhor quarto':'')+'</title></circle>';}).join('');
+      +tot.map(function(v,i){var hl=i===bestQ;var out=wfShowBand(lst)&&Math.abs(v-lst.mean)>lst.sd;return wfDot(lx(i),ly(v),C.team,out||hl,i===3)+'<text x="'+lx(i)+'" y="'+(ly(v)-15)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+C.navy+'" pointer-events="none">'+v+'</text><circle class="pt" cx="'+lx(i)+'" cy="'+ly(v)+'" r="15" fill="transparent" style="cursor:pointer;"><title>'+p.n+' · '+wfPeriodo(i+1,true)+' · '+v+' pts no total · média '+fmt(lst.mean,1)+(hl?' · melhor quarto':'')+'</title></circle>';}).join('');
     var avgLine='<polyline fill="none" stroke="'+C.goldFill+'" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round" points="'+avg.map(function(v,i){return lx(i)+','+ly(v);}).join(' ')+'" opacity="0.85"/>'
-      +avg.map(function(v,i){return '<circle cx="'+lx(i)+'" cy="'+ly(v)+'" r="4.5" fill="'+C.goldFill+'" stroke="#fff" stroke-width="2"/><text x="'+lx(i)+'" y="'+(ly(v)+22)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="'+C.navy+'" pointer-events="none">'+fmt(v,1)+'</text><circle class="pt" cx="'+lx(i)+'" cy="'+ly(v)+'" r="13" fill="transparent" style="cursor:pointer;"><title>'+p.n+' · '+(i+1)+'Q · média '+fmt(v,1)+' pts/jogo</title></circle>';}).join('');
+      +avg.map(function(v,i){return '<circle cx="'+lx(i)+'" cy="'+ly(v)+'" r="4.5" fill="'+C.goldFill+'" stroke="#fff" stroke-width="2"/><text x="'+lx(i)+'" y="'+(ly(v)+22)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="'+C.navy+'" pointer-events="none">'+fmt(v,1)+'</text><circle class="pt" cx="'+lx(i)+'" cy="'+ly(v)+'" r="13" fill="transparent" style="cursor:pointer;"><title>'+p.n+' · '+wfPeriodo(i+1,true)+' · média '+fmt(v,1)+' pts/jogo</title></circle>';}).join('');
     html+='<div class="wf-card" style="margin-top:16px;"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;row-gap:8px;gap:16px;margin-bottom:4px;">'
       +'<span style="font-size:14px;font-weight:600;">Pontos por quarto</span>'
       +wfKpiPills([
-        {lab:'Melhor Q',val:(bestQ+1)+'Q'},
+        {lab:'Melhor quarto',val:wfPeriodo(bestQ+1)},
         {lab:'Total',val:tot.reduce(function(a,b){return a+b;},0)},
-        {lab:'Último Q',val:tot[3]+' '+(tot[3]>lst.mean?'↑':tot[3]<lst.mean?'↓':'→'),tone:tot[3]>=lst.mean?'good':'bad'}
+        {lab:'Último quarto',val:tot[3]+' '+(tot[3]>lst.mean?'↑':tot[3]<lst.mean?'↓':'→'),tone:tot[3]>=lst.mean?'good':'bad'}
       ])+'</div>'
       +'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;row-gap:6px;gap:14px;margin-bottom:6px;">'
       +'<div style="display:flex;gap:16px;flex-wrap:wrap;"><span class="wf-zonelegend"><span class="wf-dot" style="background:'+C.team+';border-radius:50%;"></span>Total ('+gN+' jogo'+(gN!==1?'s':'')+')</span><span class="wf-zonelegend"><span class="wf-dot" style="background:'+C.goldFill+';border-radius:50%;"></span>Média/jogo</span></div>'
