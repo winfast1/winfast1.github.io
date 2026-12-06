@@ -3722,6 +3722,73 @@ function wfFitAxisLabels(root){
     document.fonts.ready.then(function(){root.__wfFitWait=0;wfFitAxisLabels(root);});
   }
 }
+/* Gráfico da Longitudinal no celular (telas de até 600 px; decisão D-05).
+   O desenho de 760×330 encolhido ficava com textos de 4–5 px. No celular o mesmo gráfico (linhas, faixa ±1 desvio,
+   média, pontos, cores) é redesenhado no tamanho real do card: textos de 10–11 px, temporada inteira visível,
+   nome do adversário inclinado com V/D colorido acima. Mesmos valores, escala e dicas do desenho do computador. */
+var WF_LG_MQ=window.matchMedia?window.matchMedia('(max-width:600px)'):null;
+function wfLgIsMobile(){return !!(WF_LG_MQ&&WF_LG_MQ.matches);}
+function wfLgMobileHolder(){return '<div class="wf-lg-mchart"></div>';}
+// d = {gs, suf, series:[{name, col, vals, stats(bool)}]}  — a primeira série é a principal (média/faixa)
+function wfLgMobileFill(d){
+  var host=document.querySelector('#wf-main .wf-lg-mchart'); if(!host)return;
+  var gs=d.gs, n=gs.length, suf=d.suf||'', dec=suf==='%'?1:0;
+  var card=host.closest(".wf-card")||host;
+  var W=Math.max(260,Math.round(card.clientWidth||310)), H=300, padL=30, padR=12, padT=22, padB=104;
+  var plotW=W-padL-padR, plotH=H-padT-padB;
+  var all=[].concat.apply([],d.series.map(function(s){return s.vals;}));
+  var dMin=Math.min.apply(null,all), dMax=Math.max.apply(null,all);
+  function niceStep(range){var raw=Math.max(range/5,0.5);var mag=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10));var k=raw/mag;return (k<=1?1:k<=2?2:k<=5?5:10)*mag;}
+  var step=niceStep((dMax-dMin)||5);
+  var lo=dMin<0?Math.floor((dMin-step*0.3)/step)*step:Math.max(0,Math.floor((dMin-step*0.6)/step)*step);
+  var hi=Math.ceil((dMax+step*0.5)/step)*step;
+  function X(i){return padL+(n<=1?0.5:i/(n-1))*plotW;}
+  function Y(v){return padT+plotH-((v-lo)/(hi-lo))*plotH;}
+  function fv(v){return fmt(v,dec);}
+  var o='';
+  for(var gv=lo;gv<=hi+1e-9;gv+=step){
+    var gy=Y(gv), z=Math.abs(gv)<1e-9;
+    o+='<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="'+(z?'var(--border-strong)':'var(--border-soft)')+'" stroke-width="1"'+(z?'':' stroke-dasharray="2 4"')+'/>'
+      +'<text x="'+(padL-6)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="10" fill="'+C.mut2+'" font-variant-numeric="tabular-nums">'+(Math.round(gv*10)/10)+suf+'</text>';
+  }
+  var main=d.series[0], st=wfSeriesStats(main.vals), band=wfShowBand(st);
+  o+=wfChartBg({n:n,X:X,Y:Y,x0:padL,x1:W-padR,yTop:padT,yBot:padT+plotH,mean:st.mean,sd:st.sd,col:main.col});
+  o+=wfRefLine(padL,W-padR,Y(st.mean),main.col,'M\u00c9DIA');
+  o+='<line x1="'+padL+'" y1="'+(padT+plotH)+'" x2="'+(W-padR)+'" y2="'+(padT+plotH)+'" stroke="var(--border)" stroke-width="1"/>';
+  gs.forEach(function(g,i){
+    var x=X(i), y0=padT+plotH, ty=y0+27;
+    o+='<line x1="'+x+'" y1="'+y0+'" x2="'+x+'" y2="'+(y0+4)+'" stroke="var(--border)"/>'
+      +'<text x="'+x+'" y="'+(y0+15)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(g.win?C.good:C.bad)+'">'+(g.win?'V':'D')+'</text>'
+      +'<text x="'+(x+3)+'" y="'+ty+'" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--text)" transform="rotate(-40 '+(x+3)+' '+ty+')">vs '+g.adv+'</text>';
+  });
+  // posição do número (acima/abaixo) quando as duas séries ficam próximas — mesma regra do computador
+  var pos=d.series.map(function(){return [];});
+  main.vals.forEach(function(v,i){
+    if(d.series.length<2){pos[0].push('up');return;}
+    var b=d.series[1].vals[i];
+    if(Math.abs(Y(v)-Y(b))<20){ if(v>=b){pos[0].push('up');pos[1].push('down');} else {pos[0].push('down');pos[1].push('up');} }
+    else {pos[0].push('up');pos[1].push('up');}
+  });
+  for(var si=d.series.length-1;si>=0;si--){
+    var s=d.series[si], isMain=si===0;
+    o+='<polyline fill="none" stroke="'+s.col+'" stroke-width="'+(isMain?2.2:1.8)+'" stroke-linecap="round" stroke-linejoin="round" points="'+s.vals.map(function(v,i){return X(i)+','+Y(v);}).join(' ')+'"/>';
+    s.vals.forEach(function(v,i){
+      var x=X(i), y=Y(v), out=isMain&&band&&Math.abs(v-st.mean)>st.sd, last=i===n-1;
+      var tip=s.name+' \u00b7 vs '+gs[i].adv+' \u00b7 '+gs[i].date+' \u00b7 '+fv(v)+suf
+        +(s.stats?(' \u00b7 m\u00e9dia '+fv(st.mean)+suf+(band?(out?' \u00b7 fora da faixa':' \u00b7 dentro da faixa'):'')):'');
+      o+=(last?'<circle cx="'+x+'" cy="'+y+'" r="7" fill="none" stroke="'+s.col+'" stroke-width="1.2" opacity=".35"/>':'')
+        +'<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+(out?s.col:'#fff')+'" stroke="'+s.col+'" stroke-width="2.2"/>'
+        +'<text x="'+x+'" y="'+(y+(pos[si][i]==='up'?-9:17))+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+s.col+'" pointer-events="none">'+fv(v)+'</text>'
+        +'<circle class="pt" cx="'+x+'" cy="'+y+'" r="14" fill="transparent" style="cursor:pointer;"><title>'+tip+'</title></circle>';
+    });
+  }
+  host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;" role="img" aria-label="Evolu\u00e7\u00e3o por jogo">'+o+'</svg>';
+}
+// ao cruzar os 600 px (girar o celular, redimensionar a janela), redesenha a aba se ela estiver aberta
+if(WF_LG_MQ){
+  var wfLgMqChange=function(){var a=document.querySelector('.wf-tab.active');if(a&&a.getAttribute('data-tab')==='longitudinal'&&typeof window.renderLongitudinal==='function')window.renderLongitudinal();};
+  if(WF_LG_MQ.addEventListener)WF_LG_MQ.addEventListener('change',wfLgMqChange);else if(WF_LG_MQ.addListener)WF_LG_MQ.addListener(wfLgMqChange);
+}
 function renderLongitudinal(){
   if(!SEL.lgMetric)SEL.lgMetric='pts';
   var m=LG_METRICS[SEL.lgMetric];
@@ -3811,7 +3878,7 @@ function renderLongitudinal(){
         : '<span style="display:inline-flex;align-items:center;gap:6px;"><svg width="18" height="9"><line x1="1" y1="4.5" x2="17" y2="4.5" stroke="'+priCol+'" stroke-width="1.6" stroke-dasharray="4 3" opacity=".7"/></svg>M\u00e9dia da temporada</span>')
       +'<span style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="9"><circle cx="7.5" cy="4.5" r="3.4" fill="#fff" stroke="'+priCol+'" stroke-width="2"/></svg>Jogo</span>'
     +'</span></div>'
-    +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+grid+axis+labels+series+'</svg></div>';
+    +(wfLgIsMobile()?wfLgMobileHolder():'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+grid+axis+labels+series+'</svg>')+'</div>';
 
   // results table
   html+='<div class="wf-card"><div style="font-size:14px;font-weight:600;margin-bottom:10px;">Jogo a jogo</div>'
@@ -3828,6 +3895,11 @@ function renderLongitudinal(){
     }).join('')+'</div></div>';
   document.getElementById('wf-main').innerHTML=html;
   wfFitAxisLabels(document.getElementById('wf-main'));
+  if(wfLgIsMobile()){
+    var mser=[{name:'Med Usp',col:MU,vals:valsA,stats:true}];
+    if(m.dual)mser.push({name:'Advers\u00e1rio',col:ADV,vals:valsB,stats:false});
+    wfLgMobileFill({gs:gs,suf:suf,series:mser});
+  }
 }
 
 /* ===================== SELETOR DE JOGOS: lista suspensa com checkboxes =====================
@@ -4279,9 +4351,10 @@ window.renderLongitudinal=function(){
     +'<span class="wf-zonelegend"><span class="wf-dot" style="background:'+priColP+';border-radius:50%;"></span>'+SEL.lgPlr+' — '+PLR_METRICS[SEL.lgPlrM]+'</span>'
     +'<span style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:'+C.mut2+';">'+legBandP+'</span>'
     +'</div>'
-    +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+gridP+axisP+labelsP+seriesP+'</svg></div>';
+    +(wfLgIsMobile()?wfLgMobileHolder():'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+gridP+axisP+labelsP+seriesP+'</svg>')+'</div>';
   document.getElementById('wf-main').innerHTML=html;
   wfFitAxisLabels(document.getElementById('wf-main'));
+  if(wfLgIsMobile())wfLgMobileFill({gs:gs,suf:sufP,series:[{name:SEL.lgPlr,col:priColP,vals:vals,stats:true}]});
 };
 
 /* ---------- JOGADOR: filtros no mapa + USG% + glossário ---------- */
