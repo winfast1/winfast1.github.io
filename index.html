@@ -265,6 +265,10 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 #wf-main ::selection{background:var(--amber-100);}
 .wf-sel:hover{border-color:var(--border-strong);}
 @media (prefers-reduced-motion: reduce){#wf-main > *,.wf-bar-fill,path.qbar{animation:none;}svg polyline.ln{animation:none;stroke-dasharray:none;stroke-dashoffset:0;}}
+/* Animação de entrada só ao abrir a aba (decisão D-07): a classe wf-anim fica no conteúdo durante a abertura;
+   filtros, métricas e seleções dentro da aba mostram o resultado na hora, sem redesenhar do zero. */
+#wf-main:not(.wf-anim) > *,#wf-main:not(.wf-anim) .wf-bar-fill,#wf-main:not(.wf-anim) path.qbar{animation:none;}
+#wf-main:not(.wf-anim) svg polyline.ln{animation:none;stroke-dasharray:none;stroke-dashoffset:0;}
 .wf-stat-label{font-size:10.5px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;font-weight:600;margin-bottom:4px;}
 .wf-stat-value{font-family:'Barlow Condensed',sans-serif;font-size:27px;font-weight:700;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums;}
 .wf-badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:3px;font-weight:600;line-height:1.5;letter-spacing:.02em;}
@@ -4370,7 +4374,16 @@ function renderQuinteto(){
 
 /* ============================ NAV ============================ */
 var TABS={jogos:renderJogos, temporada:renderTemporada, longitudinal:renderLongitudinal, shotchart:renderShotchart, comparar:renderComparar, jogador:renderJogador, quinteto:renderQuinteto};
+/* Animação de entrada só ao abrir a aba (decisão D-07). Ao abrir uma aba (ou carregar o site), o conteúdo recebe
+   a classe wf-anim por 2 s, o tempo da entrada. Qualquer controle clicado fora das abas (filtros, métricas, jogos da
+   lateral) retira a classe antes do novo desenho; links que levam a outra aba a devolvem em seguida. */
+var WF_ANIM_T=null;
+function wfAnimOff(){clearTimeout(WF_ANIM_T);var m=document.getElementById('wf-main');if(m)m.classList.remove('wf-anim');}
+function wfAnimOn(){var m=document.getElementById('wf-main');if(!m)return;m.classList.add('wf-anim');clearTimeout(WF_ANIM_T);WF_ANIM_T=setTimeout(wfAnimOff,2000);}
+document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('button,select,a,input,label,[onclick]');if(t&&!t.closest('.wf-tab'))wfAnimOff();},true);
+document.addEventListener('change',wfAnimOff,true);
 function showTab(id){
+  wfAnimOn();
   document.querySelectorAll('.wf-tab').forEach(function(b){b.classList.toggle('active', b.getAttribute('data-tab')===id);});
   var aside=document.getElementById('wf-aside');
   if(aside) aside.style.display = (id==='jogos')?'block':'none';
