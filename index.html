@@ -376,6 +376,26 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 /* a animação de entrada (transform) cria camadas: o bloco com a lista aberta fica acima dos seguintes */
 #wf-main > *:has(.gp.open),.wf-card:has(.gp.open){position:relative;z-index:70;}
 @media (max-width:600px){.gp{min-width:0;width:100%;}.gp-row .gp{flex:1;}.gp-pop{width:100%;}}
+/* ── LONGITUDINAL · Jogo a jogo: colunas fixas; no celular, duas linhas por jogo (decisão D-04) ── */
+.lg-row{display:grid;grid-template-columns:22px minmax(0,210px) 92px 118px minmax(0,1fr);align-items:center;column-gap:14px;padding:11px 4px;border-bottom:1px solid var(--border-soft);}
+.lg-row>.wf-badge{width:22px;text-align:center;padding-left:0;padding-right:0;}
+.lg-adv{font-size:13px;font-weight:600;min-width:0;}
+.lg-date{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;}
+.lg-date .lg-m{display:none;}
+.lg-score{display:grid;grid-template-columns:3.2ch 1.6ch 3.2ch;align-items:baseline;font-variant-numeric:tabular-nums;}
+.lg-score b{font-size:14px;font-weight:700;}
+.lg-score b:first-child{text-align:right;}
+.lg-score i{font-style:normal;text-align:center;color:var(--muted);}
+.lg-extra{justify-self:end;font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+@media (max-width:600px){
+  .lg-row{grid-template-columns:22px minmax(0,1fr) auto;row-gap:3px;column-gap:12px;}
+  .lg-row>.wf-badge{grid-row:1;}
+  .lg-adv{grid-column:2;grid-row:1;}
+  .lg-score{grid-column:3;grid-row:1;}
+  .lg-date{grid-column:2 / span 2;grid-row:2;font-size:11.5px;}
+  .lg-date .lg-m{display:inline;}
+  .lg-extra{display:none;}
+}
 </style>
 </head>
 <body>
@@ -3680,6 +3700,28 @@ var LG_METRICS={
   drtg:{label:'DRTG', f:function(g){return g.drtg;}, lowerGood:true},
   net:{label:'Net RTG', f:function(g){return g.net;}}
 };
+/* Rótulos dos jogos no eixo X (Longitudinal): ficam centralizados no traço; se o nome ou o placar de um jogo
+   passaria da borda do gráfico, as duas linhas daquele jogo se alinham pela borda (decisão D-04). Só posição. */
+function wfFitAxisLabels(root){
+  if(!root)return;
+  var M=4;
+  [].forEach.call(root.querySelectorAll('svg'),function(svg){
+    var vb=svg.viewBox&&svg.viewBox.baseVal; if(!vb||!vb.width)return;
+    var groups={};
+    [].forEach.call(svg.querySelectorAll('text.wf-xlbl'),function(t){var k=t.getAttribute('data-cx');(groups[k]=groups[k]||[]).push(t);});
+    Object.keys(groups).forEach(function(k){
+      var cx=+k, g=groups[k], wMax=0;
+      g.forEach(function(t){t.setAttribute('text-anchor','middle');t.setAttribute('x',cx);try{wMax=Math.max(wMax,t.getBBox().width);}catch(e){}});
+      var side=cx+wMax/2>vb.width-M?'end':cx-wMax/2<M?'start':null;
+      if(side)g.forEach(function(t){t.setAttribute('text-anchor',side);t.setAttribute('x',side==='end'?vb.width-M:M);});
+    });
+  });
+  // a medida depende da fonte: refaz quando a Barlow terminar de carregar
+  if(document.fonts&&document.fonts.status!=='loaded'&&!root.__wfFitWait){
+    root.__wfFitWait=1;
+    document.fonts.ready.then(function(){root.__wfFitWait=0;wfFitAxisLabels(root);});
+  }
+}
 function renderLongitudinal(){
   if(!SEL.lgMetric)SEL.lgMetric='pts';
   var m=LG_METRICS[SEL.lgMetric];
@@ -3710,8 +3752,8 @@ function renderLongitudinal(){
   var axis='<line x1="'+padL+'" y1="'+(padT+plotH)+'" x2="'+(W-padR)+'" y2="'+(padT+plotH)+'" stroke="var(--border)" stroke-width="1.2"/>'
     +gs.map(function(g,i){return '<line x1="'+X(i)+'" y1="'+(padT+plotH)+'" x2="'+X(i)+'" y2="'+(padT+plotH+5)+'" stroke="var(--border)" stroke-width="1.2"/>';}).join('');
   var labels=gs.map(function(g,i){
-    return '<text x="'+X(i)+'" y="'+(padT+plotH+25)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">vs '+g.adv+'</text>'
-      +'<text x="'+X(i)+'" y="'+(padT+plotH+42)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(g.win?C.good:C.bad)+'">'+g.pts+'-'+g.advPts+' '+(g.win?'V':'D')+'</text>';
+    return '<text class="wf-xlbl" data-cx="'+X(i)+'" x="'+X(i)+'" y="'+(padT+plotH+25)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">vs '+g.adv+'</text>'
+      +'<text class="wf-xlbl" data-cx="'+X(i)+'" x="'+X(i)+'" y="'+(padT+plotH+42)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(g.win?C.good:C.bad)+'">'+g.pts+'-'+g.advPts+' '+(g.win?'V':'D')+'</text>';
   }).join('');
   function fmtV(v){return fmt(v,(m.suf==='%')?1:0);}
   function lineOf(vals,col){return '<polyline class="ln" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="'+vals.map(function(v,i){return X(i)+','+Y(v);}).join(' ')+'"/>';}
@@ -3775,15 +3817,17 @@ function renderLongitudinal(){
   html+='<div class="wf-card"><div style="font-size:14px;font-weight:600;margin-bottom:10px;">Jogo a jogo</div>'
     +'<div style="display:flex;flex-direction:column;">'
     +gs.map(function(g){
-      return '<div style="display:flex;align-items:center;gap:14px;padding:11px 4px;border-bottom:1px solid var(--border-soft);">'
-        +'<span class="wf-badge wf-badge-'+(g.win?'good':'bad')+'" style="width:22px;text-align:center;">'+(g.win?'V':'D')+'</span>'
-        +'<span style="font-size:13px;font-weight:600;min-width:90px;">vs '+g.adv+'</span>'
-        +'<span style="font-size:12px;color:'+C.mut+';min-width:80px;">'+g.date+'</span>'
-        +'<span style="font-size:14px;font-weight:700;color:'+(g.win?C.good:C.bad)+';">'+g.pts+'</span><span style="color:'+C.mut+';">-</span><span style="font-size:14px;font-weight:700;">'+g.advPts+'</span>'
-        +'<span style="margin-left:auto;font-size:12px;color:'+C.mut+';">Net '+(g.net>0?'+':'')+fmt(g.net,0)+' · FG '+fmt(g.fgpct,0)+'%</span>'
+      var extra='Net '+(g.net>0?'+':'')+fmt(g.net,0)+' · FG '+fmt(g.fgpct,0)+'%';
+      return '<div class="lg-row">'
+        +'<span class="wf-badge wf-badge-'+(g.win?'good':'bad')+'">'+(g.win?'V':'D')+'</span>'
+        +'<span class="lg-adv">vs '+g.adv+'</span>'
+        +'<span class="lg-date">'+g.date+'<span class="lg-m"> · '+extra+'</span></span>'
+        +'<span class="lg-score"><b style="color:'+(g.win?C.good:C.bad)+';">'+g.pts+'</b><i>–</i><b>'+g.advPts+'</b></span>'
+        +'<span class="lg-extra">'+extra+'</span>'
         +'</div>';
     }).join('')+'</div></div>';
   document.getElementById('wf-main').innerHTML=html;
+  wfFitAxisLabels(document.getElementById('wf-main'));
 }
 
 /* ===================== SELETOR DE JOGOS: lista suspensa com checkboxes =====================
@@ -4210,7 +4254,7 @@ window.renderLongitudinal=function(){
   var gridP='';
   for(var gvP=loP;gvP<=hiP+1e-9;gvP+=stepP){var gyP=YP(gvP),isZeroP=Math.abs(gvP)<1e-9;gridP+='<line x1="'+padL+'" y1="'+gyP+'" x2="'+(W-padR)+'" y2="'+gyP+'" stroke="'+(isZeroP?'var(--border-strong)':'var(--border-soft)')+'" stroke-width="1"'+(isZeroP?'':' stroke-dasharray="2 6"')+'/><text x="'+(padL-10)+'" y="'+(gyP+4)+'" text-anchor="end" font-size="10.5" fill="'+C.mut2+'" font-variant-numeric="tabular-nums">'+(Math.round(gvP*10)/10)+sufP+'</text>';}
   var axisP='<line x1="'+padL+'" y1="'+(padT+plotH)+'" x2="'+(W-padR)+'" y2="'+(padT+plotH)+'" stroke="var(--border)" stroke-width="1.2"/>'+gs.map(function(g,i){return '<line x1="'+XP(i)+'" y1="'+(padT+plotH)+'" x2="'+XP(i)+'" y2="'+(padT+plotH+5)+'" stroke="var(--border)" stroke-width="1.2"/>';}).join('');
-  var labelsP=gs.map(function(g,i){return '<text x="'+XP(i)+'" y="'+(padT+plotH+25)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">vs '+g.adv+'</text><text x="'+XP(i)+'" y="'+(padT+plotH+42)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(g.win?C.good:C.bad)+'">'+g.pts+'-'+g.advPts+' '+(g.win?'V':'D')+'</text>';}).join('');
+  var labelsP=gs.map(function(g,i){return '<text class="wf-xlbl" data-cx="'+XP(i)+'" x="'+XP(i)+'" y="'+(padT+plotH+25)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">vs '+g.adv+'</text><text class="wf-xlbl" data-cx="'+XP(i)+'" x="'+XP(i)+'" y="'+(padT+plotH+42)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(g.win?C.good:C.bad)+'">'+g.pts+'-'+g.advPts+' '+(g.win?'V':'D')+'</text>';}).join('');
   var stP=wfSeriesStats(vals);
   var priColP='var(--team)';
   var bgP=wfChartBg({n:gs.length,X:XP,Y:YP,x0:padL,x1:W-padR,yTop:padT,yBot:padT+plotH,mean:stP.mean,sd:stP.sd,col:priColP});
@@ -4237,6 +4281,7 @@ window.renderLongitudinal=function(){
     +'</div>'
     +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+gridP+axisP+labelsP+seriesP+'</svg></div>';
   document.getElementById('wf-main').innerHTML=html;
+  wfFitAxisLabels(document.getElementById('wf-main'));
 };
 
 /* ---------- JOGADOR: filtros no mapa + USG% + glossário ---------- */
