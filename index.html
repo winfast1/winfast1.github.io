@@ -376,6 +376,18 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 /* a animação de entrada (transform) cria camadas: o bloco com a lista aberta fica acima dos seguintes */
 #wf-main > *:has(.gp.open),.wf-card:has(.gp.open){position:relative;z-index:70;}
 @media (max-width:600px){.gp{min-width:0;width:100%;}.gp-row .gp{flex:1;}.gp-pop{width:100%;}}
+/* ── TABELAS LARGAS (Box score, Tabela da temporada, Totais, Comparação, Quintetos): quando não cabem,
+   a 1ª coluna fica fixa ao deslizar, aparece um aviso e um degradê na borda direita; só a tabela rola (decisão D-06) ── */
+.wf-thint{display:none;font-size:11px;color:var(--muted-2);margin:-4px 0 8px;}
+.wf-twrap.is-over .wf-thint{display:block;}
+.wf-twrap--flush .wf-thint{padding:10px 12px 0;margin:0 0 6px;}
+.wf-tarea{position:relative;}
+.wf-tscroll{overflow-x:auto;}
+.wf-tfade{position:absolute;top:0;right:0;bottom:0;width:28px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--card));opacity:0;transition:opacity .15s;z-index:3;}
+.wf-twrap.has-more .wf-tfade{opacity:1;}
+.wf-twrap.is-over .wf-tbl thead tr:first-child>th:first-child,.wf-twrap.is-over .wf-tbl tbody td:first-child{position:sticky;left:0;z-index:2;}
+.wf-twrap.is-moved .wf-tbl thead tr:first-child>th:first-child,.wf-twrap.is-moved .wf-tbl tbody td:first-child{box-shadow:6px 0 8px -6px rgba(0,0,0,.22);}
+.wf-twrap.is-over .wf-tbl-q thead th:first-child,.wf-twrap.is-over .wf-tbl-q tbody td:first-child{min-width:0;max-width:150px;white-space:normal;}
 /* ── LONGITUDINAL · Jogo a jogo: colunas fixas; no celular, duas linhas por jogo (decisão D-04) ── */
 .lg-row{display:grid;grid-template-columns:22px minmax(0,210px) 92px 118px minmax(0,1fr);align-items:center;column-gap:14px;padding:11px 4px;border-bottom:1px solid var(--border-soft);}
 .lg-row>.wf-badge{width:22px;text-align:center;padding-left:0;padding-right:0;}
@@ -2645,6 +2657,40 @@ var SEASON; _SEASON_FACTORY = function(){ return (function(){
 
 function badge(kind,txt){ return '<span class="wf-badge wf-badge-'+kind+'">'+txt+'</span>'; }
 function fmt(v,d){ if(v==null||isNaN(v))return '—'; return (+v).toFixed(d==null?1:d).replace('.',','); }
+/* Tabelas largas (decisão D-06): moldura com aviso, faixa de rolagem e degradê. A tabela recebe class="wf-tbl". */
+function wfTblOpen(flush){return '<div class="wf-twrap'+(flush?' wf-twrap--flush':'')+'"><div class="wf-thint">Deslize para o lado para ver todas as colunas \u2192</div><div class="wf-tarea"><div class="wf-tscroll">';}
+function wfTblClose(){return '</div><div class="wf-tfade"></div></div></div>';}
+function wfTblUpdate(sc){
+  var wrap=sc.closest&&sc.closest('.wf-twrap'); if(!wrap)return;
+  var over=sc.scrollWidth>sc.clientWidth+1;
+  wrap.classList.toggle('is-over',over);
+  wrap.classList.toggle('is-moved',over&&sc.scrollLeft>1);
+  wrap.classList.toggle('has-more',over&&sc.scrollLeft+sc.clientWidth<sc.scrollWidth-2);
+  if(!over)return;
+  // a coluna fixa usa o fundo da própria linha (melhor/pior quinteto) ou o do card
+  [].forEach.call(sc.querySelectorAll('.wf-tbl thead tr:first-child>th:first-child,.wf-tbl tbody td:first-child'),function(cell){
+    var bg=getComputedStyle(cell.parentNode).backgroundColor;
+    var want=(bg&&bg!=='rgba(0, 0, 0, 0)'&&bg!=='transparent')?bg:'var(--card)';
+    if(cell.getAttribute('data-wfbg')!==want){cell.setAttribute('data-wfbg',want);cell.style.backgroundColor=want;}
+  });
+}
+var WF_TB_RO=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(e){wfTblUpdate(e.target);});}):null;
+function wfTblScan(){
+  [].forEach.call(document.querySelectorAll('.wf-tscroll'),function(sc){
+    if(!sc.__wfObs){sc.__wfObs=1;if(WF_TB_RO)WF_TB_RO.observe(sc);}
+    wfTblUpdate(sc);
+  });
+}
+document.addEventListener('scroll',function(e){var s=e.target;if(s&&s.classList&&s.classList.contains('wf-tscroll'))wfTblUpdate(s);},true);
+window.addEventListener('resize',function(){wfTblScan();});
+(function(){
+  var start=function(){
+    var main=document.getElementById('wf-main'); if(!main||!window.MutationObserver)return;
+    var pend=false;
+    new MutationObserver(function(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;wfTblScan();});}).observe(main,{childList:true,subtree:true});
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
 function pctBar(label, right, pct, color){
   return '<div style="margin-bottom:12px;">'
     +'<div style="display:flex;justify-content:space-between;font-size:12px;color:'+C.mut+';margin-bottom:5px;"><span>'+label+'</span><span style="color:var(--text);">'+right+'</span></div>'
@@ -3459,7 +3505,7 @@ function renderJogos(){
   // full box score (both teams)
   function boxTable(title, rows){
     return '<div style="font-size:14px;font-weight:600;margin-bottom:12px;">'+title+'</div>'
-    +'<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:600px;">'
+    +wfTblOpen()+'<table class="wf-tbl" style="width:100%;border-collapse:collapse;font-size:12px;min-width:600px;">'
     +'<thead><tr style="color:'+C.mut+';text-transform:uppercase;font-size:10px;letter-spacing:.04em;">'
     +['Atleta','MIN','PTS','REB','AST','TO','STL','FG','3P','LL','+/-','PIR'].map(function(h,i){return '<th style="padding:8px 6px;text-align:'+(i===0?'left':'right')+';border-bottom:1px solid var(--border);">'+h+'</th>';}).join('')
     +'</tr></thead><tbody>'
@@ -3477,7 +3523,7 @@ function renderJogos(){
       +'<td style="padding:8px 6px;text-align:right;font-weight:600;color:'+(r.pm>0?C.good:r.pm<0?C.bad:'inherit')+';">'+(r.pm>0?'+':'')+r.pm+'</td>'
       +'<td style="padding:8px 6px;text-align:right;font-weight:600;">'+r.pir+'</td>'
       +'</tr>';}).join('')
-    +'</tbody></table></div>';
+    +'</tbody></table>'+wfTblClose();
   }
   html+='<div id="box-scores-grid" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;">'
     +'<div class="wf-card" id="box-usp-wrap" style="display:none;flex:1;min-width:280px;">'+boxTable('Box score — Med Usp', boxRows(g.id))+'</div>'
@@ -3662,8 +3708,8 @@ function renderTemporada(){
 
   // full per-game season table
   var gs2=GAMES.slice().sort(function(a,b){return a.id-b.id;});
-  html+='<div class="wf-card" style="margin-top:16px;overflow-x:auto;"><div style="font-size:14px;font-weight:600;margin-bottom:12px;">Tabela da temporada</div>'
-    +'<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:720px;">'
+  html+='<div class="wf-card" style="margin-top:16px;"><div style="font-size:14px;font-weight:600;margin-bottom:12px;">Tabela da temporada</div>'
+    +wfTblOpen()+'<table class="wf-tbl" style="width:100%;border-collapse:collapse;font-size:12px;min-width:720px;">'
     +'<thead><tr style="color:'+C.mut+';text-transform:uppercase;font-size:10px;letter-spacing:.04em;">'
     +['Jogo','Res','Placar','FG%','3P%','LL%','REB','AST','TO','STL','ORTG','DRTG','Net'].map(function(h,i){return '<th style="padding:8px 6px;text-align:'+(i===0?'left':'right')+';border-bottom:1px solid var(--border);">'+h+'</th>';}).join('')
     +'</tr></thead><tbody>'
@@ -3682,7 +3728,7 @@ function renderTemporada(){
       +'<td style="padding:8px 6px;text-align:right;color:'+C.mut+';">'+fmt(g.drtg,0)+'</td>'
       +'<td style="padding:8px 6px;text-align:right;font-weight:600;color:'+(g.net>=0?C.good:C.bad)+';">'+(g.net>0?'+':'')+fmt(g.net,0)+'</td>'
       +'</tr>';}).join('')
-    +'</tbody></table></div>';
+    +'</tbody></table>'+wfTblClose()+'</div>';
   document.getElementById('wf-main').innerHTML=html;
 }
 
@@ -4151,11 +4197,11 @@ function paintCmpPlayers(){
   var M=cmpRowMaps(A,B), names=M.names;
   var cell=function(r){return r? '<td style="padding:7px 5px;text-align:right;font-weight:700;color:'+C.navy+';">'+r.pts+'</td><td style="padding:7px 5px;text-align:right;">'+r.reb+'</td><td style="padding:7px 5px;text-align:right;">'+r.ast+'</td><td style="padding:7px 5px;text-align:right;">'+r.to+'</td><td style="padding:7px 5px;text-align:right;font-weight:600;color:'+(r.pm>0?C.good:r.pm<0?C.bad:'inherit')+';">'+(r.pm>0?'+':'')+r.pm+'</td>' : '<td colspan="5" style="padding:7px 5px;text-align:center;color:'+C.mut2+';">—</td>';};
   cp.innerHTML='<div style="font-size:14px;font-weight:600;margin-bottom:12px;">Comparação por jogador</div>'
-    +'<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:640px;">'
+    +wfTblOpen()+'<table class="wf-tbl" style="width:100%;border-collapse:collapse;font-size:12px;min-width:640px;">'
     +'<thead><tr style="color:'+C.mut+';font-size:10px;text-transform:uppercase;letter-spacing:.04em;"><th rowspan="2" style="padding:6px 5px;text-align:left;border-bottom:1px solid var(--border);">Atleta</th><th colspan="5" style="padding:6px 5px;text-align:center;border-bottom:1px solid var(--border-soft);color:'+C.navy+';"><span class="cmp-sw a"></span>Jogo A · vs '+A.adv+'</th><th colspan="5" style="padding:6px 5px;text-align:center;border-bottom:1px solid var(--border-soft);color:'+C.navy+';"><span class="cmp-sw b"></span>Jogo B · vs '+B.adv+'</th></tr>'
     +'<tr style="color:'+C.mut+';font-size:10px;text-transform:uppercase;">'+'<th style="padding:5px;text-align:right;border-bottom:1px solid var(--border);">PTS</th><th style="padding:5px;text-align:right;border-bottom:1px solid var(--border);">REB</th><th style="padding:5px;text-align:right;border-bottom:1px solid var(--border);">AST</th><th style="padding:5px;text-align:right;border-bottom:1px solid var(--border);">TO</th><th style="padding:5px;text-align:right;border-bottom:1px solid var(--border);">+/-</th>'.repeat(2)+'</tr></thead><tbody>'
     +names.map(function(n){return '<tr style="border-bottom:1px solid var(--border-soft);"><td style="padding:7px 5px;font-weight:600;color:'+C.navy+';">'+n+'</td>'+cell(M.a[n])+cell(M.b[n])+'</tr>';}).join('')
-    +'</tbody></table></div>';
+    +'</tbody></table>'+wfTblClose();
 }
 
 /* ============================ ABA: JOGADOR ============================ */
@@ -4546,8 +4592,8 @@ function lineupTable(title, color, stints, key){
     +'<button class="wf-chip" id="lineup-'+key+'-btn" onclick="toggleSection(\'lineup-'+key+'-wrap\',\'lineup-'+key+'-btn\',\'Ver quintetos\',\'Ocultar quintetos\')">Ver quintetos</button>'
     +'<span style="flex:1;height:1px;background:var(--border);"></span></div>';
   var cols=['Quinteto (5 jogadores)','Tempo','Placar','Diff','Pts/min','Reb','Stl','TO','Ast'];
-  return head+'<div class="wf-card" id="lineup-'+key+'-wrap" style="display:none;overflow-x:auto;padding:0;">'
-    +'<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:760px;">'
+  return head+'<div class="wf-card" id="lineup-'+key+'-wrap" style="display:none;padding:0;">'
+    +wfTblOpen(true)+'<table class="wf-tbl wf-tbl-q" style="width:100%;border-collapse:collapse;font-size:12px;min-width:760px;">'
     +'<thead><tr style="color:'+C.mut+';font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;">'
     +cols.map(function(h,i){return '<th style="padding:11px 12px;text-align:'+(i===0?'left':'right')+';border-bottom:1px solid var(--border);font-weight:600;">'+h+'</th>';}).join('')
     +'</tr></thead><tbody>'
@@ -4569,7 +4615,7 @@ function lineupTable(title, color, stints, key){
         +'<td style="padding:11px 12px;text-align:right;color:'+C.ink+';">'+(s.assistencias||0)+'</td>'
         +'</tr>';
     }).join('')
-    +'</tbody></table></div>';
+    +'</tbody></table>'+wfTblClose()+'</div>';
 }
 
 window.renderQuinteto=function(){
@@ -4666,9 +4712,9 @@ var _renderTemporada4 = window.renderTemporada || TABS.temporada;
 window.renderTemporada = function(){
   _renderTemporada4();
   var players=playerAgg();
-  var html='<div class="wf-card" style="margin-top:16px;overflow-x:auto;">'
+  var html='<div class="wf-card" style="margin-top:16px;">'
     +'<div style="font-size:14px;font-weight:600;margin-bottom:12px;">Totais — Jogadores</div>'
-    +'<table style="width:100%;border-collapse:collapse;font-size:12px;min-width:700px;">'
+    +wfTblOpen()+'<table class="wf-tbl" style="width:100%;border-collapse:collapse;font-size:12px;min-width:700px;">'
     +'<thead><tr style="color:'+C.mut+';text-transform:uppercase;font-size:10px;letter-spacing:.04em;">'
     +['Atleta','J','MIN','PTS','PTS/J','REB','AST','TO','STL','FG','3P','LL','+/-','PIR'].map(function(h,i){return '<th style="padding:8px 6px;text-align:'+(i===0?'left':'right')+';border-bottom:1px solid var(--border);">'+h+'</th>';}).join('')
     +'</tr></thead><tbody>'
@@ -4690,7 +4736,7 @@ window.renderTemporada = function(){
       +'<td style="padding:8px 6px;text-align:right;font-weight:600;color:'+(p.PM>0?C.good:p.PM<0?C.bad:'inherit')+';">'+(p.PM>0?'+':'')+p.PM+'</td>'
       +'<td style="padding:8px 6px;text-align:right;font-weight:600;">'+p.PIR+'</td>'
       +'</tr>';}).join('')
-    +'</tbody></table>'
+    +'</tbody></table>'+wfTblClose()
     +'<div style="font-size:11px;color:'+C.mut2+';margin-top:8px;">Clique no nome do atleta para abrir o perfil completo.</div></div>';
 
   // interpretação das métricas
