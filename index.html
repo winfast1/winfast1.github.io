@@ -3747,20 +3747,72 @@ var LG_METRICS={
   net:{label:'Net RTG', f:function(g){return g.net;}}
 };
 /* Rótulos dos jogos no eixo X (Longitudinal): ficam centralizados no traço; se o nome ou o placar de um jogo
-   passaria da borda do gráfico, as duas linhas daquele jogo se alinham pela borda (decisão D-04). Só posição. */
+   passaria da borda do gráfico, as duas linhas daquele jogo se alinham pela borda (decisão D-04). Só posição.
+   Se dois nomes vizinhos ficariam encostados ou sobrepostos (muitos jogos, nomes longos), o nome mais largo do par
+   quebra em duas linhas; se ainda assim não couber, o outro também quebra. Quando algum nome quebra, a linha do
+   placar desce junto em todos os jogos, para ficar alinhada. */
 function wfFitAxisLabels(root){
   if(!root)return;
-  var M=4;
+  var M=4, GAP=8, LH=14;
   [].forEach.call(root.querySelectorAll('svg'),function(svg){
     var vb=svg.viewBox&&svg.viewBox.baseVal; if(!vb||!vb.width)return;
     var groups={};
     [].forEach.call(svg.querySelectorAll('text.wf-xlbl'),function(t){var k=t.getAttribute('data-cx');(groups[k]=groups[k]||[]).push(t);});
-    Object.keys(groups).forEach(function(k){
-      var cx=+k, g=groups[k], wMax=0;
-      g.forEach(function(t){t.setAttribute('text-anchor','middle');t.setAttribute('x',cx);try{wMax=Math.max(wMax,t.getBBox().width);}catch(e){}});
-      var side=cx+wMax/2>vb.width-M?'end':cx-wMax/2<M?'start':null;
-      if(side)g.forEach(function(t){t.setAttribute('text-anchor',side);t.setAttribute('x',side==='end'?vb.width-M:M);});
+    var keys=Object.keys(groups).sort(function(a,b){return a-b;}); if(!keys.length)return;
+    var G=keys.map(function(k){
+      var g=groups[k], name=g[0], score=g[1]||null;
+      // volta ao estado original (a função pode rodar de novo: troca de métrica, fonte carregada)
+      if(name.getAttribute('data-full')==null)name.setAttribute('data-full',name.textContent);
+      if(score&&score.getAttribute('data-y0')==null)score.setAttribute('data-y0',score.getAttribute('y'));
+      name.textContent=name.getAttribute('data-full');
+      if(score)score.setAttribute('y',score.getAttribute('data-y0'));
+      return {cx:+k,items:g,name:name,score:score,wrapped:false};
     });
+    function width(t){try{return t.getBBox().width;}catch(e){return 0;}}
+    function setX(t,x,anchor){t.setAttribute('x',x);t.setAttribute('text-anchor',anchor);[].forEach.call(t.querySelectorAll('tspan'),function(s){s.setAttribute('x',x);});}
+    function wrap(o){
+      var full=o.name.getAttribute('data-full'), w=full.split(' ');
+      if(w.length<2)return false;
+      var best=null;
+      for(var i=1;i<w.length;i++){
+        var l1=w.slice(0,i).join(' '), l2=w.slice(i).join(' ');
+        o.name.textContent=l1; var a=width(o.name); o.name.textContent=l2; var b=width(o.name);
+        var m=Math.max(a,b); if(!best||m<best.m)best={m:m,l1:l1,l2:l2};
+      }
+      var x=o.name.getAttribute('x');
+      o.name.textContent='';
+      [best.l1,best.l2].forEach(function(l,j){
+        var s=document.createElementNS('http://www.w3.org/2000/svg','tspan');
+        s.setAttribute('x',x); if(j)s.setAttribute('dy',LH); s.textContent=l; o.name.appendChild(s);
+      });
+      o.wrapped=true; return true;
+    }
+    function layout(){
+      G.forEach(function(o){
+        o.items.forEach(function(t){setX(t,o.cx,'middle');});
+        var wMax=Math.max.apply(null,o.items.map(width));
+        var side=o.cx+wMax/2>vb.width-M?'end':o.cx-wMax/2<M?'start':null;
+        if(side)o.items.forEach(function(t){setX(t,side==='end'?vb.width-M:M,side);});
+        var bb; try{bb=o.name.getBBox();}catch(e){bb={x:o.cx,width:0};}
+        o.x0=bb.x; o.x1=bb.x+bb.width;
+      });
+    }
+    layout();
+    for(var pass=0;pass<G.length*2;pass++){
+      var changed=false;
+      for(var i=0;i+1<G.length;i++){
+        var A=G[i], B=G[i+1];
+        if(A.x1+GAP<=B.x0)continue;
+        var wa=A.x1-A.x0, wb=B.x1-B.x0;
+        var first=wa>=wb?A:B, second=first===A?B:A;
+        if(!first.wrapped&&wrap(first)){changed=true;break;}
+        if(!second.wrapped&&wrap(second)){changed=true;break;}
+      }
+      if(!changed)break;
+      layout();
+    }
+    var any=G.some(function(o){return o.wrapped;});
+    if(any)G.forEach(function(o){if(o.score)o.score.setAttribute('y',+o.score.getAttribute('data-y0')+LH);});
   });
   // a medida depende da fonte: refaz quando a Barlow terminar de carregar
   if(document.fonts&&document.fonts.status!=='loaded'&&!root.__wfFitWait){
