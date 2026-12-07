@@ -3299,7 +3299,9 @@ function renderJogos(){
     +(advRows.length?'<button class="wf-chip" id="box-adv-btn" onclick="toggleSection(\'box-adv-wrap\',\'box-adv-btn\',\'Ver box score — '+g.adv+'\',\'Ocultar box score — '+g.adv+'\')">Ver box score — '+g.adv+'</button>':'')
     +'</div>';
   if(qs){
-    var QW=760,QH=280,qpadL=42,qpadR=14,qpadT=36,qpadB=54;
+    // no celular (até 600 px) o gráfico é desenhado na largura real do card (decisão D-09)
+    var _gm=wfLgIsMobile();
+    var QW=_gm?wfGcW():760,QH=_gm?240:280,qpadL=_gm?30:42,qpadR=_gm?6:14,qpadT=_gm?30:36,qpadB=_gm?48:54;
     var qplotW=QW-qpadL-qpadR, qplotH=QH-qpadT-qpadB;
     var rawMax=Math.max.apply(null,qs.map(function(q){return Math.max(q.usp,q.adv);}));
     var niceMax=Math.max(5,Math.ceil(rawMax/5)*5);
@@ -3340,7 +3342,7 @@ function renderJogos(){
     });
     var qAvgPts=qAvgY.map(function(y,i){return {x:qpadL+i*groupW+groupW/2, y:y};});
     var qAvgLine='<polyline points="'+qAvgPts.map(function(p){return p.x+','+p.y;}).join(' ')+'" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.7"/>'
-      +qAvgPts.map(function(p,i){return '<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="var(--muted)" opacity="0.85"/><text x="'+p.x+'" y="'+(p.y-9)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)" stroke="#fff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">'+fmt(qAvg[i],1)+'</text>';}).join('');
+      +qAvgPts.map(function(p,i){return '<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="var(--muted)" opacity="0.85"/>'+(_gm?'':'<text x="'+p.x+'" y="'+(p.y-9)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)" stroke="#fff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">'+fmt(qAvg[i],1)+'</text>');}).join(''); // no celular a média por quarto fica só na legenda
     html+='<div class="wf-card" id="qtr-wrap" style="display:none;margin-bottom:16px;">'
       +'<div style="font-size:14px;font-weight:600;margin-bottom:4px;">Pontuação por quarto</div>'
       +'<div style="display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap;"><span class="wf-zonelegend"><span class="wf-dot" style="background:var(--team);border-radius:50%;"></span>Med Usp</span><span class="wf-zonelegend"><span class="wf-dot" style="background:'+advBlue+';border-radius:50%;"></span>'+g.adv+'</span><span class="wf-zonelegend"><svg width="18" height="9"><line x1="1" y1="4.5" x2="17" y2="4.5" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.7"/></svg>Média da temporada por quarto</span><span style="display:flex;gap:14px;">'+qAvg.map(function(v,i){return '<span style="display:inline-flex;align-items:baseline;gap:4px;"><span style="color:'+C.mut+';font-weight:700;">'+wfPeriodo(i+1)+'</span><span style="color:var(--muted);font-weight:700;">'+fmt(v,1)+'</span></span>';}).join('')+'</span></div>'
@@ -3350,7 +3352,8 @@ function renderJogos(){
 
   // score evolution timeline (within the game) — toggleable + interactive hover
   if(tl){
-    var TW=760,TH=280,tp=44;
+    var _gm2=wfLgIsMobile(); // no celular: largura real do card, quartos "1º…4º", eixo de 20 em 20 (decisão D-09)
+    var TW=_gm2?wfGcW():760,TH=_gm2?240:280,tp=_gm2?30:44;
     var uspCol='var(--team)', advCol='var(--opp)', cmpCol='var(--muted-2)';
     if(SEL.evoTeam!=='usp'&&SEL.evoTeam!=='adv') SEL.evoTeam='usp';
     var evoTeam=SEL.evoTeam;
@@ -3379,8 +3382,8 @@ function renderJogos(){
     };
     var tlGrid='';
     for(var qb=1;qb<4;qb+=2){var bx=tp+(qb/4)*(TW-tp*2);tlGrid+='<rect x="'+bx+'" y="'+tp+'" width="'+((TW-tp*2)/4)+'" height="'+(TH-tp*2)+'" fill="var(--ink)" fill-opacity="0.03"/>';}
-    for(var q2=0;q2<=4;q2++){var xx=tp+(q2/4)*(TW-tp*2);tlGrid+='<line x1="'+xx+'" y1="'+tp+'" x2="'+xx+'" y2="'+(TH-tp)+'" stroke="var(--border)" stroke-width="1"/>'+(q2<4?'<text x="'+(xx+(TW-tp*2)/8)+'" y="'+(TH-tp+22)+'" text-anchor="middle" font-size="12.5" font-weight="600" fill="'+C.mut+'">'+wfPeriodo(q2+1,true)+'</text>':'');}
-    for(var vv=0;vv<=maxPts;vv+=10){var yy=TH-tp-(vv/maxPts)*(TH-tp*2);tlGrid+='<line x1="'+tp+'" y1="'+yy+'" x2="'+(TW-tp)+'" y2="'+yy+'" stroke="var(--border-soft)" stroke-width="1"/><text x="'+(tp-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10.5" fill="'+C.mut+'">'+vv+'</text>';}
+    for(var q2=0;q2<=4;q2++){var xx=tp+(q2/4)*(TW-tp*2);tlGrid+='<line x1="'+xx+'" y1="'+tp+'" x2="'+xx+'" y2="'+(TH-tp)+'" stroke="var(--border)" stroke-width="1"/>'+(q2<4?'<text x="'+(xx+(TW-tp*2)/8)+'" y="'+(TH-tp+22)+'" text-anchor="middle" font-size="12.5" font-weight="600" fill="'+C.mut+'">'+wfPeriodo(q2+1,!_gm2)+'</text>':'');}
+    for(var vv=0;vv<=maxPts;vv+=(_gm2?20:10)){var yy=TH-tp-(vv/maxPts)*(TH-tp*2);tlGrid+='<line x1="'+tp+'" y1="'+yy+'" x2="'+(TW-tp)+'" y2="'+yy+'" stroke="var(--border-soft)" stroke-width="1"/><text x="'+(tp-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10.5" fill="'+C.mut+'">'+vv+'</text>';}
 
     var hoverEls = '<g id="evo-hover" style="opacity:0;pointer-events:none;">'
       +'<line id="evo-guide" x1="0" y1="'+tp+'" x2="0" y2="'+(TH-tp)+'" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="3 3"/>'
@@ -3633,6 +3636,7 @@ function paintEvoAt(t,x){
 
   var boxW=134, gap=12, tipX=x+gap;
   if(tipX+boxW>st.TW-4) tipX=x-gap-boxW;
+  if(tipX<4) tipX=4; // no celular o balão não sai pela esquerda
   document.getElementById('evo-tip').setAttribute('transform','translate('+tipX+',8)');
   document.getElementById('evo-tip-time').textContent=timeLabel;
   document.getElementById('evo-tip-usp').textContent=(st.uspName||'Med Usp')+'  '+uspV;
@@ -3831,6 +3835,12 @@ function wfFitAxisLabels(root){
    nome do adversário inclinado com V/D colorido acima. Mesmos valores, escala e dicas do desenho do computador. */
 var WF_LG_MQ=window.matchMedia?window.matchMedia('(max-width:600px)'):null;
 function wfLgIsMobile(){return !!(WF_LG_MQ&&WF_LG_MQ.matches);}
+/* Gráficos das abas Jogos e Jogador no celular (decisão D-09): largura útil do card (conteúdo, sem o respiro interno). */
+function wfGcW(){
+  var m=document.getElementById('wf-main'); if(!m)return 274;
+  var cs=getComputedStyle(m);
+  return Math.max(240,Math.round(m.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-38));
+}
 function wfLgMobileHolder(){return '<div class="wf-lg-mchart"></div>';}
 // d = {gs, suf, series:[{name, col, vals, stats(bool)}]}  — a primeira série é a principal (média/faixa)
 function wfLgMobileFill(d){
@@ -3891,6 +3901,16 @@ function wfLgMobileFill(d){
 if(WF_LG_MQ){
   var wfLgMqChange=function(){var a=document.querySelector('.wf-tab.active');if(a&&a.getAttribute('data-tab')==='longitudinal'&&typeof window.renderLongitudinal==='function')window.renderLongitudinal();};
   if(WF_LG_MQ.addEventListener)WF_LG_MQ.addEventListener('change',wfLgMqChange);else if(WF_LG_MQ.addListener)WF_LG_MQ.addListener(wfLgMqChange);
+  // Jogos e Jogador (D-09): redesenha a aba aberta; na Jogos, as seções que estavam abertas continuam abertas
+  var wfGcMqChange=function(){
+    var a=document.querySelector('.wf-tab.active'), id=a&&a.getAttribute('data-tab');
+    if(id==='jogos'&&typeof window.renderJogos==='function'){
+      var open=['qtr-wrap','evo-wrap','box-usp-wrap','box-adv-wrap'].filter(function(k){var e=document.getElementById(k);return e&&e.style.display!=='none';});
+      window.renderJogos();
+      open.forEach(function(k){var e=document.getElementById(k);if(e&&e.style.display==='none'){var b=[].find.call(document.querySelectorAll('#wf-main button'),function(x){return (x.getAttribute('onclick')||'').indexOf("toggleSection('"+k+"'")>=0;});if(b)b.click();}});
+    } else if(id==='jogador'&&typeof window.renderJogador==='function') window.renderJogador();
+  };
+  if(WF_LG_MQ.addEventListener)WF_LG_MQ.addEventListener('change',wfGcMqChange);else if(WF_LG_MQ.addListener)WF_LG_MQ.addListener(wfGcMqChange);
 }
 function renderLongitudinal(){
   if(!SEL.lgMetric)SEL.lgMetric='pts';
@@ -4864,7 +4884,8 @@ window.paintPlayer = function(){
     Object.keys(qd).forEach(function(gid){ (qd[gid]||[]).forEach(function(v,i){tot[i]+=v;}); });
     var gN=Object.keys(qd).length;
     var avg=tot.map(function(v){return v/gN;});
-    var LW=760,LH=300,lpadL=46,lpadR=26,lpadT=36,lpadB=46;
+    var _gm=wfLgIsMobile(); // no celular: largura real do card (decisão D-09)
+    var LW=_gm?wfGcW():760,LH=_gm?250:300,lpadL=_gm?40:46,lpadR=_gm?16:26,lpadT=_gm?30:36,lpadB=_gm?40:46;
     var lplotW=LW-lpadL-lpadR, lplotH=LH-lpadT-lpadB;
     var rawMax=Math.max.apply(null,tot);
     var lstep=rawMax>20?5:rawMax>10?4:2;
