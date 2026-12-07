@@ -5192,6 +5192,86 @@ function pnrSaveSession(){
 // aba pickroll removida
 Object.assign(window,{renderPnr:renderPnr,pnrEdit:pnrEdit,pnrAddRow:pnrAddRow,pnrRemove:pnrRemove,pnrSaveSession:pnrSaveSession});
 
+/* ─── Acessibilidade para leitores de tela e teclado (decisão D-12) ───
+   Só acrescenta atributos ARIA e o acesso pelo teclado ao que já está desenhado;
+   não muda aparência, textos, layout nem lógica. Roda de novo a cada redesenho. */
+function wfA11yText(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim();}
+function wfA11yTitle(card){
+  var it=document.createNodeIterator(card,NodeFilter.SHOW_ELEMENT),e;
+  while((e=it.nextNode())){
+    if(e===card)continue;
+    if(/^(TABLE|svg)$/i.test(e.tagName))return null;
+    if(e.closest('button,select'))continue;
+    var own=[].filter.call(e.childNodes,function(n){return n.nodeType===3;}).map(function(n){return n.textContent;}).join('').trim();
+    if(!own||!/[A-Za-zÀ-ú]{3}/.test(own))continue;
+    var cs=getComputedStyle(e),fz=parseFloat(cs.fontSize);
+    if(fz>=14&&fz<=16&&(+cs.fontWeight>=600)&&cs.textTransform!=='uppercase')return e;
+  }
+  return null;
+}
+function wfA11y(){
+  // 1) abas
+  var tabs=document.querySelectorAll('.wf-tab');
+  if(tabs.length){
+    var tl=tabs[0].parentNode;
+    if(tl.getAttribute('role')!=='tablist'){tl.setAttribute('role','tablist');tl.setAttribute('aria-label','Seções do painel');}
+    [].forEach.call(tabs,function(t){
+      if(t.getAttribute('role')!=='tab'){t.setAttribute('role','tab');t.setAttribute('aria-controls','wf-main');}
+      var sel=t.classList.contains('active')?'true':'false';
+      if(t.getAttribute('aria-selected')!==sel)t.setAttribute('aria-selected',sel);
+    });
+  }
+  var main=document.getElementById('wf-main');if(!main)return;
+  // 2) filtros (pressionado / não pressionado) e 3) Ver/Ocultar (expandido / recolhido)
+  [].forEach.call(main.querySelectorAll('button.wf-chip'),function(b){
+    var oc=b.getAttribute('onclick')||'',m=oc.match(/toggleSection\('([^']+)'/);
+    if(m){
+      var sec=document.getElementById(m[1]),exp=sec&&sec.style.display!=='none'?'true':'false';
+      if(b.getAttribute('aria-controls')!==m[1])b.setAttribute('aria-controls',m[1]);
+      if(b.getAttribute('aria-expanded')!==exp)b.setAttribute('aria-expanded',exp);
+    }else if(!/showTab\(/.test(oc)){
+      var pr=b.classList.contains('on')?'true':'false';
+      if(b.getAttribute('aria-pressed')!==pr)b.setAttribute('aria-pressed',pr);
+    }
+  });
+  // 4) gráficos: descrição pelo título do card
+  [].forEach.call(main.querySelectorAll('svg'),function(s){
+    var vb=s.viewBox&&s.viewBox.baseVal;if(!vb||vb.width<150||s.hasAttribute('aria-label'))return;
+    var card=s.closest('.wf-card'),t=card&&wfA11yTitle(card);
+    s.setAttribute('role','img');s.setAttribute('aria-label','Gráfico'+(t?': '+wfA11yText(t):''));
+  });
+  // 5) títulos de card como títulos de seção
+  [].forEach.call(main.querySelectorAll('.wf-card'),function(c){
+    var t=wfA11yTitle(c);
+    if(t&&!t.hasAttribute('role')){t.setAttribute('role','heading');t.setAttribute('aria-level','2');}
+  });
+  // 6) itens clicáveis que não são botões (jogos, nomes de atletas, cartões da seleção): alcançáveis pelo teclado
+  [].forEach.call(document.querySelectorAll('[onclick]'),function(e){
+    if(/^(BUTTON|A|INPUT|SELECT|LABEL|TEXTAREA)$/.test(e.tagName)||e.closest('svg')||e.hasAttribute('tabindex'))return;
+    e.setAttribute('role','button');e.setAttribute('tabindex','0');
+    var lbl=(e.innerText||'').split(/\n+/).map(function(s){return s.trim();}).filter(Boolean).join(', ');
+    if(lbl&&!e.getAttribute('aria-label'))e.setAttribute('aria-label',lbl.slice(0,120));
+  });
+  // 7) campos sem rótulo: usa o texto do rótulo visível ao lado
+  [].forEach.call(document.querySelectorAll('select,input:not([type=hidden])'),function(f){
+    if(f.getAttribute('aria-label')||(f.id&&document.querySelector('label[for="'+f.id+'"]'))||f.closest('label'))return;
+    var p=f.previousElementSibling||(f.parentNode&&f.parentNode.previousElementSibling);
+    var txt=wfA11yText(p)||f.getAttribute('placeholder')||'';
+    if(!txt||txt.length>=40)txt=f.getAttribute('placeholder')||'';
+    if(txt)f.setAttribute('aria-label',txt);
+  });
+}
+// Enter / Espaço acionam os itens com role="button" que não são <button>
+document.addEventListener('keydown',function(ev){
+  var t=ev.target;
+  if((ev.key==='Enter'||ev.key===' ')&&t&&t.getAttribute&&t.getAttribute('role')==='button'&&t.tagName!=='BUTTON'){ev.preventDefault();t.click();}
+});
+(function(){
+  var pend=false,run=function(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;wfA11y();});};
+  new MutationObserver(run).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
+  run();
+})();
+
 /* ─── Vídeos dos arremessos (pasta local do OneDrive) — ponte entre o site e video-ui.js ─── */
 if(window.WFVideo){
   WFVideo.init({
