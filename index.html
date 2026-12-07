@@ -280,6 +280,12 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 .wf-chip{font-size:12px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:7px 13px;cursor:pointer;font-family:inherit;font-weight:500;white-space:nowrap;transition:border-color .15s,color .15s,background .15s;}
 .wf-chip:hover{border-color:var(--brand);color:var(--brand);}
 .wf-chip.on{background:var(--brand);border-color:var(--brand);color:var(--on-dark);}
+/* Área de toque maior sem mudar o desenho (decisão D-15): margem invisível em volta de chips, pílulas e botões da seleção
+   e dos nomes do "Por jogador" (Shot chart), até a metade do espaço até o vizinho. Chips 30→36 px; pílulas 25–28→32–34 px; nomes 14→26 px. */
+.wf-chip,.gs-pill,.gs-action-btn{position:relative;}
+.wf-chip::after,.gs-pill::after,.gs-action-btn::after{content:"";position:absolute;inset:-4px -3px;}
+#sc-byp-card span[onclick]{position:relative;}
+#sc-byp-card span[onclick]::after{content:"";position:absolute;inset:-6px -4px;}
 .wf-zonelegend{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;}
 .wf-dot{width:8px;height:8px;border-radius:2px;display:inline-block;flex-shrink:0;}
 .wf-game-row{padding:10px;border-radius:6px;background:var(--card);border:1.5px solid var(--border-soft);margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s;}
