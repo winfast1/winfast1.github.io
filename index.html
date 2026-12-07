@@ -3303,7 +3303,7 @@ function renderJogos(){
     +'</div>';
   if(qs){
     // no celular (até 600 px) o gráfico é desenhado na largura real do card (decisão D-09)
-    var _gm=wfLgIsMobile();
+    var _gm=wfGcCompact(wfGcW()); // card estreito (celular ou tablet): desenho 1:1 (decisões D-09 e D-14)
     var QW=_gm?wfGcW():760,QH=_gm?240:280,qpadL=_gm?30:42,qpadR=_gm?6:14,qpadT=_gm?30:36,qpadB=_gm?48:54;
     var qplotW=QW-qpadL-qpadR, qplotH=QH-qpadT-qpadB;
     var rawMax=Math.max.apply(null,qs.map(function(q){return Math.max(q.usp,q.adv);}));
@@ -3355,7 +3355,7 @@ function renderJogos(){
 
   // score evolution timeline (within the game) — toggleable + interactive hover
   if(tl){
-    var _gm2=wfLgIsMobile(); // no celular: largura real do card, quartos "1º…4º", eixo de 20 em 20 (decisão D-09)
+    var _gm2=wfGcCompact(wfGcW()); // card estreito (celular ou tablet, D-14): largura real do card, quartos "1º…4º", eixo de 20 em 20 (decisão D-09)
     var TW=_gm2?wfGcW():760,TH=_gm2?240:280,tp=_gm2?30:44;
     var uspCol='var(--team)', advCol='var(--opp)', cmpCol='var(--muted-2)';
     if(SEL.evoTeam!=='usp'&&SEL.evoTeam!=='adv') SEL.evoTeam='usp';
@@ -3386,7 +3386,7 @@ function renderJogos(){
     var tlGrid='';
     for(var qb=1;qb<4;qb+=2){var bx=tp+(qb/4)*(TW-tp*2);tlGrid+='<rect x="'+bx+'" y="'+tp+'" width="'+((TW-tp*2)/4)+'" height="'+(TH-tp*2)+'" fill="var(--ink)" fill-opacity="0.03"/>';}
     for(var q2=0;q2<=4;q2++){var xx=tp+(q2/4)*(TW-tp*2);tlGrid+='<line x1="'+xx+'" y1="'+tp+'" x2="'+xx+'" y2="'+(TH-tp)+'" stroke="var(--border)" stroke-width="1"/>'+(q2<4?'<text x="'+(xx+(TW-tp*2)/8)+'" y="'+(TH-tp+22)+'" text-anchor="middle" font-size="12.5" font-weight="600" fill="'+C.mut+'">'+wfPeriodo(q2+1,!_gm2)+'</text>':'');}
-    for(var vv=0;vv<=maxPts;vv+=(_gm2?20:10)){var yy=TH-tp-(vv/maxPts)*(TH-tp*2);tlGrid+='<line x1="'+tp+'" y1="'+yy+'" x2="'+(TW-tp)+'" y2="'+yy+'" stroke="var(--border-soft)" stroke-width="1"/><text x="'+(tp-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10.5" fill="'+C.mut+'">'+vv+'</text>';}
+    for(var vv=0;vv<=maxPts;vv+=(_gm2?20:10)){var yy=TH-tp-(vv/maxPts)*(TH-tp*2);tlGrid+='<line x1="'+tp+'" y1="'+yy+'" x2="'+(TW-tp)+'" y2="'+yy+'" stroke="var(--border-soft)" stroke-width="1"/><text x="'+(tp-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="'+(_gm2?11:10.5)+'" fill="'+C.mut+'">'+vv+'</text>';}
 
     var hoverEls = '<g id="evo-hover" style="opacity:0;pointer-events:none;">'
       +'<line id="evo-guide" x1="0" y1="'+tp+'" x2="0" y2="'+(TH-tp)+'" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="3 3"/>'
@@ -3394,7 +3394,7 @@ function renderJogos(){
       +'<circle id="evo-dot-usp" r="5" fill="'+(cmpG?curCol:uspCol)+'" stroke="#fff" stroke-width="2"/>'
       +'<g id="evo-tip">'
       +'<rect id="evo-tip-bg" width="134" height="54" rx="7" fill="var(--navy-950)" opacity="0.96"/>'
-      +'<text id="evo-tip-time" x="10" y="17" font-size="10" fill="#ffffff"></text>'
+      +'<text id="evo-tip-time" x="10" y="17" font-size="'+(_gm2?11:10)+'" fill="#ffffff"></text>'
       +'<text id="evo-tip-usp" x="10" y="34" font-size="12" font-weight="700" fill="var(--amber-500)"></text>'
       +'<text id="evo-tip-adv" x="10" y="49" font-size="12" font-weight="700" fill="#ffffff"></text>'
       +'</g></g>';
@@ -3418,7 +3418,7 @@ function renderJogos(){
         +'<circle class="run-mk" cx="'+p0.x+'" cy="'+p0.y+'" r="3.5" fill="#fff" stroke="'+lineCol+'" stroke-width="2" opacity="1"/>'
         +'<circle class="run-mk" cx="'+p1.x+'" cy="'+p1.y+'" r="3.5" fill="'+lineCol+'" stroke="#fff" stroke-width="1.5" opacity="1"/>'
         +'<rect class="run-mk" x="'+(midX-18)+'" y="'+(topY-14)+'" width="36" height="15" rx="4" fill="'+badgeCol+'" opacity="1"/>'
-        +'<text class="run-mk" x="'+midX+'" y="'+(topY-3)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" opacity="1">'+sign+r.pts+'</text>'
+        +'<text class="run-mk" x="'+midX+'" y="'+(topY-3)+'" text-anchor="middle" font-size="'+(_gm2?11:10)+'" font-weight="700" fill="#fff" opacity="1">'+sign+r.pts+'</text>'
         +'</g>';
     }).join('');
 
@@ -3844,6 +3844,11 @@ function wfGcW(){
   var cs=getComputedStyle(m);
   return Math.max(240,Math.round(m.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-38));
 }
+// Desenho compacto 1:1 (o do celular, D-09/D-11) sempre que o card do gráfico for mais estreito que 840 px:
+// abaixo disso o desenho de computador (760) seria encolhido e os textos ficariam menores que 11 px (decisão D-14).
+function wfGcCompact(w){return wfLgIsMobile()||w<840;}
+// largura útil do card do Jogador (no tablet e no computador ele divide a linha com a lista do elenco)
+function wfPlrW(){var el=document.getElementById('plr-detail');return el&&el.clientWidth?Math.max(240,el.clientWidth-38):wfGcW();}
 function wfLgMobileHolder(){return '<div class="wf-lg-mchart"></div>';}
 // d = {gs, suf, series:[{name, col, vals, stats(bool)}]}  — a primeira série é a principal (média/faixa)
 function wfLgMobileFill(d){
@@ -3866,7 +3871,7 @@ function wfLgMobileFill(d){
   for(var gv=lo;gv<=hi+1e-9;gv+=step){
     var gy=Y(gv), z=Math.abs(gv)<1e-9;
     o+='<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="'+(z?'var(--border-strong)':'var(--border-soft)')+'" stroke-width="1"'+(z?'':' stroke-dasharray="2 4"')+'/>'
-      +'<text x="'+(padL-6)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="10" fill="'+C.mut2+'" font-variant-numeric="tabular-nums">'+(Math.round(gv*10)/10)+suf+'</text>';
+      +'<text x="'+(padL-6)+'" y="'+(gy+3.5)+'" text-anchor="end" font-size="11" fill="'+C.mut2+'" font-variant-numeric="tabular-nums">'+(Math.round(gv*10)/10)+suf+'</text>';
   }
   var main=d.series[0], st=wfSeriesStats(main.vals), band=wfShowBand(st);
   o+=wfChartBg({n:n,X:X,Y:Y,x0:padL,x1:W-padR,yTop:padT,yBot:padT+plotH,mean:st.mean,sd:st.sd,col:main.col});
@@ -3875,8 +3880,8 @@ function wfLgMobileFill(d){
   gs.forEach(function(g,i){
     var x=X(i), y0=padT+plotH, ty=y0+27;
     o+='<line x1="'+x+'" y1="'+y0+'" x2="'+x+'" y2="'+(y0+4)+'" stroke="var(--border)"/>'
-      +'<text x="'+x+'" y="'+(y0+15)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+(g.win?C.good:C.bad)+'">'+(g.win?'V':'D')+'</text>'
-      +'<text x="'+(x+3)+'" y="'+ty+'" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--text)" transform="rotate(-40 '+(x+3)+' '+ty+')">vs '+g.adv+'</text>';
+      +'<text x="'+x+'" y="'+(y0+15)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(g.win?C.good:C.bad)+'">'+(g.win?'V':'D')+'</text>'
+      +'<text x="'+(x+3)+'" y="'+ty+'" text-anchor="end" font-size="11" font-weight="600" fill="var(--text)" transform="rotate(-40 '+(x+3)+' '+ty+')">vs '+g.adv+'</text>';
   });
   // posição do número (acima/abaixo) quando as duas séries ficam próximas — mesma regra do computador
   var pos=d.series.map(function(){return [];});
@@ -3915,6 +3920,13 @@ if(WF_LG_MQ){
     } else if(id==='jogador'&&typeof window.renderJogador==='function') window.renderJogador();
   };
   if(WF_LG_MQ.addEventListener)WF_LG_MQ.addEventListener('change',wfGcMqChange);else if(WF_LG_MQ.addListener)WF_LG_MQ.addListener(wfGcMqChange);
+  // tablet (D-14): ao girar ou redimensionar, redesenha se o desenho mudar (passou dos 840 px ou a largura do card compacto mudou)
+  var wfGcSig=function(){var g=wfGcW(),p=wfPlrW();return [wfGcCompact(g)?g:0,wfGcCompact(p)?p:0];};
+  var wfGcLast=wfGcSig(),wfGcTmr=null;
+  window.addEventListener('resize',function(){
+    clearTimeout(wfGcTmr);
+    wfGcTmr=setTimeout(function(){var s=wfGcSig();if(Math.abs(s[0]-wfGcLast[0])>8||Math.abs(s[1]-wfGcLast[1])>8){wfLgMqChange();wfGcMqChange();}wfGcLast=s;},200);
+  });
 }
 function renderLongitudinal(){
   if(!SEL.lgMetric)SEL.lgMetric='pts';
@@ -4005,7 +4017,7 @@ function renderLongitudinal(){
         : '<span style="display:inline-flex;align-items:center;gap:6px;"><svg width="18" height="9"><line x1="1" y1="4.5" x2="17" y2="4.5" stroke="'+priCol+'" stroke-width="1.6" stroke-dasharray="4 3" opacity=".7"/></svg>M\u00e9dia da temporada</span>')
       +'<span style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="9"><circle cx="7.5" cy="4.5" r="3.4" fill="#fff" stroke="'+priCol+'" stroke-width="2"/></svg>Jogo</span>'
     +'</span></div>'
-    +(wfLgIsMobile()?wfLgMobileHolder():'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+grid+axis+labels+series+'</svg>')+'</div>';
+    +(wfGcCompact(wfGcW())?wfLgMobileHolder():'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+grid+axis+labels+series+'</svg>')+'</div>';
 
   // results table
   html+='<div class="wf-card"><div style="font-size:14px;font-weight:600;margin-bottom:10px;">Jogo a jogo</div>'
@@ -4022,7 +4034,7 @@ function renderLongitudinal(){
     }).join('')+'</div></div>';
   document.getElementById('wf-main').innerHTML=html;
   wfFitAxisLabels(document.getElementById('wf-main'));
-  if(wfLgIsMobile()){
+  if(wfGcCompact(wfGcW())){
     var mser=[{name:'Med Usp',col:MU,vals:valsA,stats:true}];
     if(m.dual)mser.push({name:'Advers\u00e1rio',col:ADV,vals:valsB,stats:false});
     wfLgMobileFill({gs:gs,suf:suf,series:mser});
@@ -4487,10 +4499,10 @@ window.renderLongitudinal=function(){
     +'<span class="wf-zonelegend"><span class="wf-dot" style="background:'+priColP+';border-radius:50%;"></span>'+SEL.lgPlr+' — '+PLR_METRICS[SEL.lgPlrM]+'</span>'
     +'<span style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:'+C.mut2+';">'+legBandP+'</span>'
     +'</div>'
-    +(wfLgIsMobile()?wfLgMobileHolder():'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+gridP+axisP+labelsP+seriesP+'</svg>')+'</div>';
+    +(wfGcCompact(wfGcW())?wfLgMobileHolder():'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+gridP+axisP+labelsP+seriesP+'</svg>')+'</div>';
   document.getElementById('wf-main').innerHTML=html;
   wfFitAxisLabels(document.getElementById('wf-main'));
-  if(wfLgIsMobile())wfLgMobileFill({gs:gs,suf:sufP,series:[{name:SEL.lgPlr,col:priColP,vals:vals,stats:true}]});
+  if(wfGcCompact(wfGcW()))wfLgMobileFill({gs:gs,suf:sufP,series:[{name:SEL.lgPlr,col:priColP,vals:vals,stats:true}]});
 };
 
 /* ---------- JOGADOR: filtros no mapa + USG% + glossário ---------- */
@@ -4888,8 +4900,8 @@ window.paintPlayer = function(){
     Object.keys(qd).forEach(function(gid){ (qd[gid]||[]).forEach(function(v,i){tot[i]+=v;}); });
     var gN=Object.keys(qd).length;
     var avg=tot.map(function(v){return v/gN;});
-    var _gm=wfLgIsMobile(); // no celular: largura real do card (decisão D-09)
-    var LW=_gm?wfGcW():760,LH=_gm?250:300,lpadL=_gm?40:46,lpadR=_gm?16:26,lpadT=_gm?30:36,lpadB=_gm?40:46;
+    var _pw=wfPlrW(), _gm=wfGcCompact(_pw); // card estreito (celular ou tablet): largura real do card (decisões D-09 e D-14)
+    var LW=_gm?(wfLgIsMobile()?wfGcW():_pw):760,LH=_gm?250:300,lpadL=_gm?40:46,lpadR=_gm?16:26,lpadT=_gm?30:36,lpadB=_gm?40:46;
     var lplotW=LW-lpadL-lpadR, lplotH=LH-lpadT-lpadB;
     var rawMax=Math.max.apply(null,tot);
     var lstep=rawMax>20?5:rawMax>10?4:2;
@@ -4897,7 +4909,7 @@ window.paintPlayer = function(){
     var lx=function(i){return lpadL+(i/3)*lplotW;};
     var ly=function(v){return lpadT+lplotH-(v/lmax)*lplotH;};
     var lgrid='';
-    for(var gk=0;gk<=lmax;gk+=lstep){var gy=ly(gk);lgrid+='<line x1="'+lpadL+'" y1="'+gy+'" x2="'+(LW-lpadR)+'" y2="'+gy+'" stroke="'+(gk===0?'var(--border-strong)':'var(--border-soft)')+'" stroke-width="'+(gk===0?'1.2':'1')+'"'+(gk===0?'':' stroke-dasharray="2 6"')+'/><text x="'+(lpadL-10)+'" y="'+(gy+4)+'" text-anchor="end" font-size="10.5" fill="'+C.mut2+'" font-variant-numeric="tabular-nums">'+gk+'</text>';}
+    for(var gk=0;gk<=lmax;gk+=lstep){var gy=ly(gk);lgrid+='<line x1="'+lpadL+'" y1="'+gy+'" x2="'+(LW-lpadR)+'" y2="'+gy+'" stroke="'+(gk===0?'var(--border-strong)':'var(--border-soft)')+'" stroke-width="'+(gk===0?'1.2':'1')+'"'+(gk===0?'':' stroke-dasharray="2 6"')+'/><text x="'+(lpadL-10)+'" y="'+(gy+4)+'" text-anchor="end" font-size="'+(_gm?11:10.5)+'" fill="'+C.mut2+'" font-variant-numeric="tabular-nums">'+gk+'</text>';}
     var laxis='<line x1="'+lpadL+'" y1="'+(lpadT+lplotH)+'" x2="'+(LW-lpadR)+'" y2="'+(lpadT+lplotH)+'" stroke="var(--border)" stroke-width="1.2"/>';
     var lxlab=''; for(var qi=0;qi<4;qi++){laxis+='<line x1="'+lx(qi)+'" y1="'+(lpadT+lplotH)+'" x2="'+lx(qi)+'" y2="'+(lpadT+lplotH+5)+'" stroke="var(--border)" stroke-width="1.2"/>';lxlab+='<text x="'+lx(qi)+'" y="'+(lpadT+lplotH+26)+'" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">'+wfPeriodo(qi+1)+'</text>';}
     var lst=wfSeriesStats(tot);
