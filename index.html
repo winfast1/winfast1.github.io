@@ -3847,7 +3847,8 @@ function wfLgMobileFill(d){
   var host=document.querySelector('#wf-main .wf-lg-mchart'); if(!host)return;
   var gs=d.gs, n=gs.length, suf=d.suf||'', dec=suf==='%'?1:0;
   var card=host.closest(".wf-card")||host;
-  var W=Math.max(260,Math.round(card.clientWidth||310)), H=300, padL=30, padR=12, padT=22, padB=104;
+  // desenhado na área útil do card, em escala 1:1 (decisão D-11; antes usava a largura total do card e encolhia para ~0,88)
+  var W=Math.max(240,Math.round(host.clientWidth||274)), H=300, padL=30, padR=12, padT=22, padB=104;
   var plotW=W-padL-padR, plotH=H-padT-padB;
   var all=[].concat.apply([],d.series.map(function(s){return s.vals;}));
   var dMin=Math.min.apply(null,all), dMax=Math.max.apply(null,all);
