@@ -1078,7 +1078,7 @@ function renderGsSections(){
       box._wrCur=cur;
       var trk=box.querySelector('.wr-track');
       trk.classList.add('dragging');wrLayout(0);void trk.offsetWidth;trk.classList.remove('dragging'); // 1º quadro já no lugar, sem animar
-      if(window.ResizeObserver){if(box._wrRO)box._wrRO.disconnect();var lw=trk.clientWidth;box._wrRO=new ResizeObserver(function(){if(Math.abs(trk.clientWidth-lw)>1){lw=trk.clientWidth;wrLayout(0);}});box._wrRO.observe(trk);}
+      if(window.ResizeObserver){if(box._wrRO)box._wrRO.disconnect();var lw=trk.clientWidth;box._wrRO=new ResizeObserver(function(){requestAnimationFrame(function(){if(Math.abs(trk.clientWidth-lw)>1){lw=trk.clientWidth;wrLayout(0);}});}); /* ajuste no quadro seguinte (D-18): sem aviso de laço do observador */box._wrRO.observe(trk);}
     }
   }else{
     var list=gr.by[_wrComp]||[],s=wrWL(list),pos=gr.order.indexOf(_wrComp);
@@ -4221,10 +4221,12 @@ function wfLgMobileFill(d){
 }
 // ao cruzar os 600 px (girar o celular, redimensionar a janela), redesenha a aba se ela estiver aberta
 if(WF_LG_MQ){
-  var wfLgMqChange=function(){var a=document.querySelector('.wf-tab.active');if(a&&a.getAttribute('data-tab')==='longitudinal'&&typeof window.renderLongitudinal==='function')window.renderLongitudinal();};
+  // sem relatório gerado (SEL vazio) não há aba para redesenhar: tela de login ou de seleção (decisão D-18)
+  var wfLgMqChange=function(){if(!SEL)return;var a=document.querySelector('.wf-tab.active');if(a&&a.getAttribute('data-tab')==='longitudinal'&&typeof window.renderLongitudinal==='function')window.renderLongitudinal();};
   if(WF_LG_MQ.addEventListener)WF_LG_MQ.addEventListener('change',wfLgMqChange);else if(WF_LG_MQ.addListener)WF_LG_MQ.addListener(wfLgMqChange);
   // Jogos e Jogador (D-09): redesenha a aba aberta; na Jogos, as seções que estavam abertas continuam abertas
   var wfGcMqChange=function(){
+    if(!SEL)return;
     var a=document.querySelector('.wf-tab.active'), id=a&&a.getAttribute('data-tab');
     if(id==='jogos'&&typeof window.renderJogos==='function'){
       var open=['qtr-wrap','evo-wrap','box-usp-wrap','box-adv-wrap'].filter(function(k){var e=document.getElementById(k);return e&&e.style.display!=='none';});
