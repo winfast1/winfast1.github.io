@@ -601,6 +601,15 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
   .lg-date .lg-m{display:inline;}
   .lg-extra{display:none;}
 }
+/* ── BALÃO DOS GRÁFICOS (decisão D-19): mesmo visual do balão da Evolução do placar ── */
+#wf-tip{position:fixed;z-index:9000;left:0;top:0;max-width:260px;padding:8px 11px;border-radius:7px;background:var(--navy-950);color:#fff;font-size:12px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;}
+#wf-tip.on{opacity:.97;transform:none;}
+#wf-tip b{display:block;font-weight:700;color:var(--amber-500);margin-bottom:1px;}
+#wf-main svg [data-tip]{outline:none;}
+#wf-main svg circle[data-tip]:focus-visible{stroke:var(--amber-500);stroke-width:3;fill:rgba(245,160,0,.14);}
+#wf-main svg path[data-tip]:focus-visible{stroke:var(--amber-500);stroke-width:3;}
+#wf-main svg [data-tip].wf-tip-on:not(:focus-visible){stroke:var(--navy-950);stroke-width:2;}
+@media (prefers-reduced-motion:reduce){#wf-tip{transition:none;}}
 </style>
 </head>
 <body>
@@ -5613,6 +5622,70 @@ if(window.WFVideo){
     goManage:function(){showTab('shotchart');}
   });
 }
+
+/* ── DETALHES DOS GRÁFICOS NO TOQUE E NO TECLADO (decisão D-19, alternativa A · balão comum) ──
+   Lê as dicas que os gráficos já desenham (<title> dos pontos .pt e das barras .qbar) e as mostra num balão que
+   aparece ao passar o mouse, ao tocar (fica até tocar fora) e ao navegar pelo teclado (Tab entra no gráfico,
+   setas andam entre os pontos, Esc fecha). As funções dos gráficos não são alteradas. Ficam de fora: arremessos e
+   hexágonos do Shot Chart (abrem vídeo) e as corridas da Evolução do placar (que já tem balão próprio). */
+(function(){
+  var ALVO='circle.pt, path.qbar', tip=null, ativo=null, fixo=false, pend=false;
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function alvo(t){return t&&t.closest?t.closest('#wf-main svg [data-tip]'):null;}
+  /* a dica nativa vira rótulo acessível + texto do balão; só um ponto por gráfico fica no Tab (os outros, pelas setas) */
+  function preparar(){
+    var wm=document.getElementById('wf-main');if(!wm)return;
+    [].forEach.call(wm.querySelectorAll('svg'),function(svg){
+      var els=[].filter.call(svg.querySelectorAll(ALVO),function(e){return e.querySelector('title')||e.hasAttribute('data-tip');});
+      if(!els.length)return;
+      var temTab=els.some(function(e){return e.getAttribute('tabindex')==='0';});
+      els.forEach(function(e,i){
+        var t=e.querySelector('title');
+        if(t){e.setAttribute('data-tip',t.textContent);e.setAttribute('aria-label',t.textContent);t.parentNode.removeChild(t);}
+        if(!e.hasAttribute('tabindex'))e.setAttribute('tabindex',(!temTab&&i===0)?'0':'-1');
+        e.setAttribute('role','img');
+      });
+    });
+  }
+  function mostrar(el){
+    if(!tip){tip=document.createElement('div');tip.id='wf-tip';tip.setAttribute('aria-hidden','true');document.body.appendChild(tip);}
+    if(ativo&&ativo!==el)ativo.classList.remove('wf-tip-on');
+    ativo=el;el.classList.add('wf-tip-on');
+    var p=el.getAttribute('data-tip').split(' · ');
+    tip.innerHTML='<b>'+esc(p[0])+'</b>'+esc(p.slice(1).join(' · '));
+    var r=el.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight,vw=document.documentElement.clientWidth;
+    var x=r.left+r.width/2-tw/2,y=r.top-th-8;
+    if(y<6)y=r.bottom+8;                      // sem espaço em cima: vai para baixo
+    x=Math.max(6,Math.min(vw-tw-6,x));        // nunca sai pelas laterais
+    tip.style.left=x+'px';tip.style.top=y+'px';tip.classList.add('on');
+  }
+  function esconder(){if(ativo)ativo.classList.remove('wf-tip-on');ativo=null;fixo=false;if(tip)tip.classList.remove('on');}
+  document.addEventListener('pointerover',function(e){if(e.pointerType!=='mouse'||fixo)return;var el=alvo(e.target);if(el)mostrar(el);});
+  document.addEventListener('pointerout',function(e){if(e.pointerType!=='mouse'||fixo)return;if(alvo(e.target)&&document.activeElement!==alvo(e.target))esconder();});
+  document.addEventListener('pointerdown',function(e){
+    var el=alvo(e.target);
+    if(el&&e.pointerType!=='mouse'){fixo=true;mostrar(el);return;}   // toque: fica até tocar fora
+    if(!el&&ativo)esconder();
+  },true);
+  document.addEventListener('focusin',function(e){
+    var el=alvo(e.target);if(!el)return;
+    [].forEach.call(el.ownerSVGElement.querySelectorAll('[data-tip]'),function(o){o.setAttribute('tabindex',o===el?'0':'-1');});
+    mostrar(el);
+  });
+  document.addEventListener('focusout',function(e){if(alvo(e.target))setTimeout(function(){if(!alvo(document.activeElement)&&!fixo)esconder();},0);});
+  document.addEventListener('keydown',function(e){
+    var el=alvo(e.target);if(!el)return;
+    if(e.key==='Escape'){esconder();return;}
+    var k={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1,Home:-1e9,End:1e9}[e.key];if(!k)return;
+    e.preventDefault();
+    var lista=[].slice.call(el.ownerSVGElement.querySelectorAll('[data-tip]')),j=Math.max(0,Math.min(lista.length-1,lista.indexOf(el)+k));
+    lista[j].focus();
+  });
+  window.addEventListener('scroll',function(){if(!ativo)return;if(document.body.contains(ativo))mostrar(ativo);else esconder();},true);
+  window.addEventListener('resize',esconder);
+  new MutationObserver(function(){if(pend)return;pend=true;setTimeout(function(){pend=false;preparar();if(ativo&&!document.body.contains(ativo))esconder();},30);})
+    .observe(document.body,{childList:true,subtree:true});
+})();
 
 </script>
 <div id="pg-quinteto" class="page">
