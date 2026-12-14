@@ -134,19 +134,39 @@ td:first-child{text-align:left;font-weight:500;}tr:last-child td{border-bottom:n
 .sec-div-line{flex:1;height:1px;opacity:.3;}
 
 /* LOGIN OVERLAY */
-#login-overlay{position:fixed;inset:0;background:radial-gradient(120% 90% at 15% 0%,var(--green-800) 0%,var(--green-950) 55%,var(--navy-950) 130%);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;}
-#login-box{background:var(--card);border:1px solid var(--bd);border-top:4px solid var(--accent);border-radius:12px;padding:40px 36px;width:100%;max-width:400px;text-align:center;box-shadow:var(--shadow-lg);}
-#login-box .wf-logo{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:34px;letter-spacing:3px;color:var(--ink);margin-bottom:4px;}
-#login-box .wf-logo span{color:var(--accent-ink);}
-#login-box .wf-sub{font-size:11px;letter-spacing:2.5px;color:var(--mu);margin-bottom:36px;text-transform:uppercase;}
+#login-overlay{position:fixed;inset:0;background:#0A0A0A;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow:hidden;}
+/* fundo do login = arte do WinFast Timeline (login-fundo.svg, cópia idêntica de brands/winfast/fundo-inicio.svg), sem redesenho.
+   O arquivo estica com a janela (preserveAspectRatio none); aqui o endereço pede escala uniforme (#svgView ... slice) para as curvas
+   não deformarem. Em tela em pé, o enquadramento vai para a esquerda, onde as faixas sobem. Decorativo: sem cliques, fora do leitor de tela. */
+.wl-tl{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;}
+.wl-tl-arte{position:absolute;inset:0;background:url("login-fundo.svg#svgView(preserveAspectRatio(xMidYMid%20slice))") center/100% 100% no-repeat;transform-origin:30% 60%;will-change:transform;animation:wl-tl-d 26s ease-in-out infinite alternate;}
+@media (max-aspect-ratio:4/5){.wl-tl-arte{background-image:url("login-fundo.svg#svgView(preserveAspectRatio(xMinYMid%20slice))");}}
+/* animação sutil: o desenho desliza devagar e um brilho percorre as mesmas linhas (cópia igual, um pouco mais clara, revelada por uma faixa que se move) */
+.wl-tl-brilho{filter:brightness(1.18);mix-blend-mode:screen;opacity:.55;
+  -webkit-mask-image:linear-gradient(100deg,transparent 40%,#000 50%,transparent 60%);mask-image:linear-gradient(100deg,transparent 40%,#000 50%,transparent 60%);
+  -webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:wl-tl-d 26s ease-in-out infinite alternate,wl-tl-b 9s linear infinite;}
+@keyframes wl-tl-d{0%{transform:scale(1.02) translate(0,0);}100%{transform:scale(1.06) translate(-1.2%,.8%);}}
+@keyframes wl-tl-b{0%{-webkit-mask-position:100% 0;mask-position:100% 0;}100%{-webkit-mask-position:0 0;mask-position:0 0;}}
+@media (prefers-reduced-motion:reduce){.wl-tl-arte{animation:none;}.wl-tl-brilho{display:none;}}
+/* cartão escuro integrado; logotipo: mesmo desenho, "FAST" no degradê laranja -> dourado das linhas */
+#login-box{position:relative;z-index:1;background:#0E0E10;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:40px 36px;width:100%;max-width:400px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;}
+#login-box::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#F5A000,#FFB52E);}
+#login-box .wf-logo{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:34px;letter-spacing:3px;color:#FFFFFF;margin-bottom:4px;}
+#login-box .wf-logo span{background:linear-gradient(90deg,#F5A000 0%,#FFB52E 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}
+#login-box .wf-sub{font-size:11px;letter-spacing:2.5px;color:#A6A8AE;margin-bottom:36px;text-transform:uppercase;}
 .lf{margin-bottom:16px;text-align:left;}
-.lf label{display:block;font-size:11px;letter-spacing:1.5px;color:var(--mu);margin-bottom:6px;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;}
+.lf label{display:block;font-size:13px;color:#C9CBD0;margin-bottom:6px;font-family:'Barlow',sans-serif;font-weight:500;}
 .lf input{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:6px;padding:11px 14px;color:var(--tx);font-size:14px;font-family:'Barlow',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s;}
-.lf input:focus{border-color:var(--brand);box-shadow:var(--focus);}
-#login-btn{width:100%;background:var(--brand);color:var(--on-dark);border:none;border-radius:6px;padding:13px;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:14px;letter-spacing:2.5px;text-transform:uppercase;cursor:pointer;margin-top:8px;transition:background .2s;}
-#login-btn:hover{background:var(--brand-hover);}#login-btn:disabled{opacity:.45;cursor:default;}
+#login-box .lf input{background:#1B1C1F !important;border-color:#33343A;color:#F4F4F2 !important;font-size:15px;}
+#login-box .lf input::placeholder{color:#8E9096;}
+#login-box .lf input:focus{border-color:#FFB52E;box-shadow:0 0 0 2px rgba(255,181,46,.55);}
+#login-box .lf input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #1B1C1F inset;-webkit-text-fill-color:#F4F4F2;caret-color:#F4F4F2;}
+#login-btn{width:100%;background:linear-gradient(90deg,#F5A000,#FFB52E);color:#000;border:none;border-radius:6px;padding:13px;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:14px;letter-spacing:2.5px;text-transform:uppercase;cursor:pointer;margin-top:8px;transition:background .2s;}
+#login-btn:hover{background:#FFB52E;}#login-btn:disabled{opacity:.45;cursor:default;}
+#login-btn:focus-visible{outline:2px solid #FFFFFF;outline-offset:3px;}
 #login-msg{font-size:13px;margin-top:14px;min-height:20px;line-height:1.4;}
-#login-msg.err{color:var(--neg);}#login-msg.ok{color:var(--pos);}
+#login-msg.err{color:#F2685C;}#login-msg.ok{color:#3FCB82;}
+@media (max-width:480px){#login-box{padding:32px 24px;}}
 .logout-wrap{display:flex;align-items:center;gap:10px;}
 .user-badge{font-size:11px;color:var(--mu2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .logout-btn{background:none;border:1px solid var(--bd);color:var(--mu2);padding:5px 12px;border-radius:4px;cursor:pointer;font-size:11px;font-family:'Barlow',sans-serif;letter-spacing:.5px;transition:all .2s;}
@@ -615,6 +635,7 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 <body>
 
 <div id="login-overlay">
+  <div class="wl-tl" aria-hidden="true"><div class="wl-tl-arte"></div><div class="wl-tl-arte wl-tl-brilho"></div></div>
   <div id="login-box">
     <div class="wf-logo">WIN<span>FAST</span></div>
     <div class="wf-sub">Analytics · Basketball</div>
