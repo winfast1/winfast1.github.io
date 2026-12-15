@@ -4696,6 +4696,16 @@ function gpSetOpen(id,open){
   el.classList.toggle('open',open);
   el.querySelector('.gp-pop').hidden=!open;
   el.querySelector('.gp-btn').setAttribute('aria-expanded',open?'true':'false');
+  gpFit();
+}
+/* Lista aberta em aba curta (ex.: Quinteto sem nenhum jogo marcado): o painel (.wf-shell) corta o que passa da borda
+   e a lista ficava escondida. Enquanto a lista está aberta, a área da aba cresce até caber a lista inteira. */
+function gpFit(){
+  var m=document.getElementById('wf-main'); if(!m)return;
+  m.style.minHeight='';
+  var pop=wfGP.openId&&document.querySelector('#gp-'+wfGP.openId+' .gp-pop'); if(!pop||pop.hidden||!m.contains(pop))return;
+  var falta=pop.getBoundingClientRect().bottom+16-m.getBoundingClientRect().bottom;
+  if(falta>0)m.style.minHeight=Math.ceil(m.getBoundingClientRect().height+falta)+'px';
 }
 function wfGPToggle(id){
   var was=wfGP.openId;
@@ -4715,6 +4725,7 @@ function gpApply(id,sel,focusVal){
   gpSync(id);
   var nl=document.querySelector('#gp-'+id+' .gp-list'); if(nl)nl.scrollTop=st;
   if(focusVal!=null){var inp=document.querySelector('#gp-'+id+' input[value="'+focusVal+'"]'); if(inp)inp.focus();}
+  gpFit();   // a aba redesenhou e pode ter ficado mais curta (ex.: Limpar seleção)
 }
 function wfGPChange(id,inp){
   var c=wfGP.cfg[id]; if(!c)return;
@@ -4726,6 +4737,7 @@ function wfGPAll(id,all){ if(wfGP.cfg[id])gpApply(id,all?null:[],null); }
 function wfGPSearch(id,q){
   wfGP.q[id]=q; var f=gpFold(q);
   [].forEach.call(document.querySelectorAll('#gp-'+id+' .gp-list li'),function(li){li.hidden=!!f&&li.getAttribute('data-txt').indexOf(f)<0;});
+  gpFit();
 }
 document.addEventListener('mousedown',function(e){
   if(!wfGP.openId)return;
