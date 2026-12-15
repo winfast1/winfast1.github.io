@@ -148,12 +148,12 @@ td:first-child{text-align:left;font-weight:500;}tr:last-child td{border-bottom:n
 @keyframes wl-tl-d{0%{transform:scale(1.02) translate(0,0);}100%{transform:scale(1.06) translate(-1.2%,.8%);}}
 @keyframes wl-tl-b{0%{-webkit-mask-position:100% 0;mask-position:100% 0;}100%{-webkit-mask-position:0 0;mask-position:0 0;}}
 @media (prefers-reduced-motion:reduce){.wl-tl-arte{animation:none;}.wl-tl-brilho{display:none;}}
-/* cartão escuro integrado; logotipo: mesmo desenho, "FAST" no degradê laranja -> dourado das linhas */
+/* cartão escuro integrado; logotipo oficial (winfast-logo.png = brands/winfast/logo.png do Timeline, sem redesenho), centralizado */
 #login-box{position:relative;z-index:1;background:#0E0E10;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:40px 36px;width:100%;max-width:400px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;}
 #login-box::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#F5A000,#FFB52E);}
-#login-box .wf-logo{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:34px;letter-spacing:3px;color:#FFFFFF;margin-bottom:4px;}
-#login-box .wf-logo span{background:linear-gradient(90deg,#F5A000 0%,#FFB52E 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}
-#login-box .wf-sub{font-size:11px;letter-spacing:2.5px;color:#A6A8AE;margin-bottom:36px;text-transform:uppercase;}
+#login-box .wf-logo{margin:4px 0 10px;line-height:0;}
+#login-box .wf-logo-img{display:inline-block;width:232px;max-width:100%;height:auto;}
+#login-box .wf-sub{font-size:11px;letter-spacing:2.5px;color:#A6A8AE;margin-bottom:32px;text-transform:uppercase;}
 .lf{margin-bottom:16px;text-align:left;}
 .lf label{display:block;font-size:13px;color:#C9CBD0;margin-bottom:6px;font-family:'Barlow',sans-serif;font-weight:500;}
 .lf input{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:6px;padding:11px 14px;color:var(--tx);font-size:14px;font-family:'Barlow',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s;}
@@ -161,8 +161,9 @@ td:first-child{text-align:left;font-weight:500;}tr:last-child td{border-bottom:n
 #login-box .lf input::placeholder{color:#8E9096;}
 #login-box .lf input:focus{border-color:#FFB52E;box-shadow:0 0 0 2px rgba(255,181,46,.55);}
 #login-box .lf input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #1B1C1F inset;-webkit-text-fill-color:#F4F4F2;caret-color:#F4F4F2;}
-#login-btn{width:100%;background:linear-gradient(90deg,#F5A000,#FFB52E);color:#000;border:none;border-radius:6px;padding:13px;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:14px;letter-spacing:2.5px;text-transform:uppercase;cursor:pointer;margin-top:8px;transition:background .2s;}
-#login-btn:hover{background:#FFB52E;}#login-btn:disabled{opacity:.45;cursor:default;}
+#login-btn{width:100%;height:48px;background:#F5A000 linear-gradient(90deg,#F5A000,#FFB52E);color:#000;border:none;border-radius:10px;padding:0 16px;font-family:Barlow,sans-serif;font-weight:700;font-size:16px;letter-spacing:.2px;cursor:pointer;margin-top:8px;transition:background-color .2s;}
+/* ao passar o mouse, a cor de fundo vai do laranja ao dourado (antes a transição partia de um fundo vazio e o botão piscava transparente) */
+#login-btn:hover{background-image:none;background-color:#FFB52E;}#login-btn:disabled{opacity:.45;cursor:default;}
 #login-btn:focus-visible{outline:2px solid #FFFFFF;outline-offset:3px;}
 #login-msg{font-size:13px;margin-top:14px;min-height:20px;line-height:1.4;}
 #login-msg.err{color:#F2685C;}#login-msg.ok{color:#3FCB82;}
@@ -351,11 +352,11 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 #game-selector.wr :focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
 #game-selector.wr>*{flex-shrink:0;}
 .wr-top{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:24px;padding:0 32px;height:60px;border-bottom:1px solid var(--line);}
-.wr-brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap;}
-.wr-logo{font-family:"Barlow Condensed",sans-serif;font-weight:900;font-size:22px;letter-spacing:2px;color:var(--fg);}
-.wr-logo span{color:#F5A000;}
-.wr-brand small{font-size:12px;color:var(--mut);letter-spacing:.5px;}
-.wr-crumbs{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);min-width:0;}
+.wr-brand{display:flex;align-items:center;gap:14px;white-space:nowrap;}
+.wr-logo{line-height:0;}
+.wr-logo-img{display:block;height:24px;width:auto;}
+.wr-brand small{font-size:13px;color:var(--mut);letter-spacing:0;padding-left:14px;border-left:1px solid var(--line2);}
+.wr-crumbs{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);min-width:0;}
 .wr-crumbs button{background:none;border:0;padding:6px 2px;font:inherit;color:var(--mut);cursor:pointer;}
 .wr-crumbs button:hover{color:var(--fg);}
 .wr-crumbs b{color:var(--fg);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -518,6 +519,115 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 #game-selector.wr #gs-gen-btn{height:48px;padding:0 18px;font-size:15px;}
 }
 @media (prefers-reduced-motion:reduce){.wr-comp,.wr-dot,.wr-ring .ar{transition:none;}#gs-cards.wr-enter{animation:none;}}
+/* ── SELEÇÃO DE JOGOS · MARCA (aprovado em 15/12/2026): um só contexto grafite (o do cartão do login) e destaques só em laranja #F5A000 -> dourado #FFB52E,
+   as cores do logotipo e das linhas do login; verde e vermelho só para vitória e derrota. Rótulos em texto normal; condensada só em títulos, nomes e números. */
+/* um só contexto escuro (o mesmo grafite do cartão do login) para todas as regiões; o destaque passa a ser laranja -> dourado */
+#game-selector.wr{background:#0B0B0C;--acc:#F5A000;--acc2:#FFB52E;--on-acc:#000;}
+#game-selector.wr .wr-top,
+#game-selector.wr .wr-hero,
+#game-selector.wr .wr-main[data-step="comps"],
+#game-selector.wr .wr-main[data-step="games"],
+#game-selector.wr .wr-comp,
+#game-selector.wr .wr-comp.is-center,
+#game-selector.wr .wr-game,
+#game-selector.wr .wr-dock{
+  --fg:#F4F4F2;--fg2:#C9CBD0;--mut:#A6A8AE;--line:#26272C;--line2:#3A3B42;--act:#FFB52E;
+  --ps:#3DCC85;--ng:#FF6F73;--psbg:rgba(61,204,133,.14);--ngbg:rgba(255,111,115,.14);
+  --hover:rgba(255,255,255,.06);--field:#16171A;--inv:#0B0B0C;--tint:rgba(245,160,0,.07);--track:rgba(244,244,242,.10);color:var(--fg);}
+#game-selector.wr .wr-top{background:#000;}
+#game-selector.wr .wr-hero{background:#0E0E10 linear-gradient(90deg,#F5A000,#FFB52E) left bottom/100% 2px no-repeat;border-bottom:0;}
+#game-selector.wr .wr-main[data-step="comps"],
+#game-selector.wr .wr-main[data-step="games"]{background:#0B0B0C;}
+#game-selector.wr .wr-comp{background:#141416;}
+#game-selector.wr .wr-comp.is-center{background:#1A1B1E;}
+#game-selector.wr .wr-game{background:#141416;}
+#game-selector.wr .wr-dock{background:#000 linear-gradient(90deg,#F5A000,#FFB52E) left top/100% 1px no-repeat;border-top:0;}
+#game-selector.wr :focus-visible{outline-color:#FFB52E;}
+/* tipografia: display condensado só em título, nomes e números; rótulos em texto normal, sem caixa-alta espaçada */
+.wr-eyebrow{font-family:Barlow,sans-serif;font-weight:600;font-size:14px;letter-spacing:.2px;text-transform:none;color:var(--act);}
+.wr-title{font-weight:700;font-size:38px;letter-spacing:.4px;margin-top:4px;}
+.wr-kpi{padding:0 24px;}
+.wr-kpi b{font-weight:700;font-size:30px;}
+.wr-kpi.s b{color:var(--fg);}
+.wr-kpi span{display:block;margin-top:6px;font-family:Barlow,sans-serif;font-weight:500;font-size:13px;letter-spacing:0;text-transform:none;color:var(--mut);}
+.wr-sub-l{font-family:Barlow,sans-serif;font-weight:500;font-size:14px;letter-spacing:0;text-transform:none;}
+.wr-pos{font-size:14px;}.wr-pos b{font-size:17px;}
+/* filtros: ativo em laranja -> dourado com texto preto; campos no grafite do login */
+#game-selector.wr .gs-search-input:focus{border-color:#F5A000;box-shadow:0 0 0 3px rgba(245,160,0,.28);}
+#game-selector.wr .gs-pill.active,
+#game-selector.wr #gspill-period.active{background:linear-gradient(90deg,#F5A000,#FFB52E);color:#000;border-color:transparent;}
+#game-selector.wr .gs-filter-count{font-size:14px;}
+/* carrossel: cartão central com contorno dourado e faixa laranja -> dourado; laterais recuados */
+.wr-comp{border-color:#26272C;padding:24px 26px 22px;}
+.wr-comp.is-center{box-shadow:0 0 0 1px rgba(255,181,46,.6),0 24px 60px rgba(0,0,0,.55);}
+.wr-comp.is-center::before{height:3px;background:linear-gradient(90deg,#F5A000,#FFB52E);}
+.wr-c-head{margin-bottom:8px;}
+.wr-c-type{font-family:Barlow,sans-serif;font-weight:600;font-size:13px;letter-spacing:0;text-transform:none;}
+.wr-c-idx{font-size:14px;}
+.wr-c-name{font-weight:700;font-size:30px;letter-spacing:.3px;}
+.wr-c-dates{font-size:14px;margin-top:6px;}
+.wr-c-body{gap:26px;margin:22px 0 20px;}
+.wr-ring,.wr-ring svg{width:88px;height:88px;}
+.wr-comp.is-center .wr-ring .ar{stroke:#F5A000;}
+.wr-ring b{font-weight:700;font-size:24px;}
+.wr-ring small{font-size:12px;}
+.wr-c-stats{gap:0 24px;}
+.wr-c-stats dd{font-weight:700;font-size:30px;}
+.wr-c-stats dt{font-family:Barlow,sans-serif;font-weight:500;font-size:13px;letter-spacing:0;text-transform:none;margin-top:6px;}
+.wr-form{gap:6px;margin-bottom:20px;}
+.wr-form span{font-family:Barlow,sans-serif;font-weight:500;font-size:13px;letter-spacing:0;text-transform:none;margin-right:4px;}
+.wr-form i{width:24px;height:24px;border-radius:6px;font-size:13px;font-weight:700;}
+.wr-c-foot{padding-top:18px;}
+.wr-selinfo{font-size:14px;}
+.wr-open{font-weight:600;border-radius:10px;}
+.wr-comp.is-center .wr-open{background:linear-gradient(90deg,#F5A000,#FFB52E);border-color:transparent;color:#000;font-weight:700;}
+.wr-comp.is-center .wr-open:hover{background:#FFB52E;}
+.wr-arrow{background:#16171A;border-color:#3A3B42;}
+.wr-arrow:hover:not(:disabled){border-color:#F5A000;color:#FFB52E;}
+.wr-dot.on{background:linear-gradient(90deg,#F5A000,#FFB52E);}
+/* partidas: cartões no grafite, placar mais leve, seleção em dourado */
+.wr-link{color:#FFB52E;}
+.wr-grid{gap:18px;}
+.wr-game{border-color:#26272C;border-radius:14px;padding:18px 20px 14px 24px;}
+.wr-game:hover{border-color:#3A3B42;}
+.wr-game.sel{box-shadow:0 0 0 1.5px #FFB52E;}
+.wr-game.sel .wr-g-chk{background:linear-gradient(135deg,#F5A000,#FFB52E);border-color:transparent;}
+.wr-game.sel .wr-g-chk::after{border-color:#000;}
+.wr-g-res{font-weight:700;}
+.wr-g-date{font-size:14px;}
+.wr-g-adv{font-weight:600;font-size:17px;margin-top:16px;}
+.wr-g-adv small{font-size:13px;}
+.wr-g-score{font-weight:700;font-size:42px;margin:8px 0 14px;}
+.wr-g-score i{font-size:22px;font-weight:500;}
+.wr-g-foot{font-size:14px;}
+.wr-g-tag{font-weight:600;}
+.wr-g-pick{font-weight:500;}.wr-game.sel .wr-g-pick{font-weight:600;}
+/* rodapé de seleção: número em dourado, botão principal laranja -> dourado */
+.wr-dk-n{font-weight:700;font-size:34px;color:#FFB52E;}
+#game-selector.wr #gs-count{font-weight:600;}
+#game-selector.wr #gs-gen-btn{background:linear-gradient(90deg,#F5A000,#FFB52E);color:#000;font-weight:700;}
+#game-selector.wr #gs-gen-btn:hover:not(:disabled){background:#FFB52E;}
+#game-selector.wr #gs-gen-btn:disabled{background:#2C2D33;color:#A6A8AE;}
+/* calendário do filtro de período: dia escolhido em laranja com texto preto */
+#game-selector.wr .wr-hero .gs-period-dd{--brand:#F5A000;--on-dark:#000;}
+@media (max-width:900px){
+  .wr-title{font-size:32px;}
+  .wr-kpi{padding:0 16px;}.wr-kpi b{font-size:26px;}
+}
+@media (max-width:640px){
+  .wr-logo-img{height:20px;}
+  .wr-title{font-size:27px;}
+  .wr-kpi{padding:0 10px;}.wr-kpi b{font-size:22px;}.wr-kpi span{font-size:12px;margin-top:4px;}
+  .wr-comp{padding:18px 18px 16px;}
+  .wr-c-name{font-size:25px;}
+  .wr-c-body{gap:16px;margin:16px 0 14px;}
+  .wr-ring,.wr-ring svg{width:72px;height:72px;}.wr-ring b{font-size:20px;}
+  .wr-c-stats{gap:0 14px;}.wr-c-stats dd{font-size:25px;}.wr-c-stats dt{font-size:12px;}
+  .wr-form{margin-bottom:14px;}.wr-c-foot{padding-top:14px;}
+  .wr-game{padding:14px 16px 12px 20px;}.wr-g-adv{margin-top:12px;}
+  .wr-g-score{font-size:36px;margin:6px 0 10px;}
+  .wr-dk-n{font-size:28px;}
+}
 /* ── ABA COMPARAR: tabela de barras divergentes (Jogo A laranja × Jogo B cinza) ── */
 .cmp-pick{display:flex;gap:14px;align-items:flex-end;}
 .cmp-pick>div{flex:0 1 320px;min-width:0;}
@@ -637,7 +747,7 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 <div id="login-overlay">
   <div class="wl-tl" aria-hidden="true"><div class="wl-tl-arte"></div><div class="wl-tl-arte wl-tl-brilho"></div></div>
   <div id="login-box">
-    <div class="wf-logo">WIN<span>FAST</span></div>
+    <div class="wf-logo"><img class="wf-logo-img" src="winfast-logo.png" alt="WinFast" width="579" height="88"></div>
     <div class="wf-sub">Analytics · Basketball</div>
     <div class="lf">
       <label>E-mail</label>
@@ -653,7 +763,7 @@ svg polyline.ln{stroke-dasharray:1600;stroke-dashoffset:1600;animation:wfDraw 1.
 </div>
 <!-- ── SELETOR DE JOGOS (decisão D-17, direção C · Híbrida: topo, faixa de título, palco, barra de seleção) ── -->
 <div id="game-selector" class="wr" data-step="comps">
-  <div class="wr-top"><div class="wr-brand"><span class="wr-logo">WIN<span>FAST</span></span><small>Relatórios de desempenho</small></div><nav class="wr-crumbs" aria-label="Navegação"></nav><div class="wr-account"><span class="wr-email"></span><button class="gs-action-btn" onclick="gsLogout()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M12 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H12M9 10h8M14 7l3 3-3 3"/></svg>Sair</button></div></div>
+  <div class="wr-top"><div class="wr-brand"><span class="wr-logo"><img class="wr-logo-img" src="winfast-logo.png" alt="WinFast" width="579" height="88"></span><small>Relatórios de desempenho</small></div><nav class="wr-crumbs" aria-label="Navegação"></nav><div class="wr-account"><span class="wr-email"></span><button class="gs-action-btn" onclick="gsLogout()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M12 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H12M9 10h8M14 7l3 3-3 3"/></svg>Sair</button></div></div>
   <section class="wr-hero"><div class="wr-hero-in"><div class="wr-hero-row"></div><div class="wr-tools">
     <div class="gs-search-wrap">
       <svg class="gs-search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8.5" cy="8.5" r="5.5"/><line x1="13" y1="13" x2="17" y2="17"/></svg>
