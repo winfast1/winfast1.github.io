@@ -2533,7 +2533,9 @@ var SB_COL   = 'data';
 function stripPfx(name){return(name||'').replace(/^#\S+\s*/,'').trim();}
 function elapsedEv(ev){var qB={'1Q':0,'2Q':600,'3Q':1200,'4Q':1800};var base=qB[ev.q]||0;var t=(ev.time||'0:00').split(':');var rem=(parseInt(t[0])||0)*60+(parseInt(t[1])||0);return base+(600-rem);}
 function pctCalc(m,a){return a>0?Math.round(m/a*1000)/10:0;}
-function pirCalc(p){var fg2a=p.fg2a||0,fg2m=p.fg2m||0,fg3a=p.fg3a||0,fg3m=p.fg3m||0,fta=p.fta||0,ftm=p.ftm||0;return(p.pts||0)+(p.reb||0)+(p.ast||0)+(p.stl||0)+(p.blk||0)+ftm-fta+fg2m-fg2a+fg3m-fg3a-(p.to||0)-(p.fouls||0);}
+// No JSON do Supabase, p.reb guarda só os rebotes DEFENSIVOS (os ofensivos ficam em p.oreb). O total é a soma dos dois.
+function rebTotal(p){return (p.reb||0)+(p.oreb||0);}
+function pirCalc(p){var fg2a=p.fg2a||0,fg2m=p.fg2m||0,fg3a=p.fg3a||0,fg3m=p.fg3m||0,fta=p.fta||0,ftm=p.ftm||0;return(p.pts||0)+rebTotal(p)+(p.ast||0)+(p.stl||0)+(p.blk||0)+ftm-fta+fg2m-fg2a+fg3m-fg3a-(p.to||0)-(p.fouls||0);}
 function parseDt(d){if(!d)return 0;var p=d.split('/');if(p.length===3)return new Date(+p[2],+p[1]-1,+p[0]).getTime();return new Date(d).getTime();}
 function detectMyTeam(rawGames){var tc={};rawGames.forEach(function(g){(g.teams||[]).forEach(function(t){var n=(t.name||'').trim();if(n)tc[n]=(tc[n]||0)+1;});});var mx=0,mt='';Object.keys(tc).forEach(function(n){if(tc[n]>mx){mx=tc[n];mt=n;}});return mt;}
 
@@ -2916,7 +2918,7 @@ function processGames(rawRows){
       var min=Math.round((p.timeOnCourt||0)/60*10)/10;
       var pir=pirCalc(p);
       return {jogo_id:gidN,adv:gameAdv,Atleta:nome,Time:teamLbl,
-        PTS:p.pts||0,AST:p.ast||0,REB:p.reb||0,'REB.OF':p.oreb||0,
+        PTS:p.pts||0,AST:p.ast||0,REB:rebTotal(p),'REB.OF':p.oreb||0,
         STL:p.stl||0,BLK:p.blk||0,DEFL:p.deflections||0,FTOV:0,TO:p.to||0,
         FG2M:fg2m,FG2A:fg2a,FG3M:fg3m,FG3A:fg3a,FTM:ftm,FTA:fta,
         FALTAS:p.fouls||0,'FALTAS.SOF':p.foulsReceived||0,
@@ -2934,7 +2936,7 @@ function processGames(rawRows){
       var fta=p.fta||0,ftm=p.ftm||0;
       var min=Math.round((p.timeOnCourt||0)/60*10)/10;
       if(!LD[pn])LD[pn]={};
-      LD[pn][gidS]={pts:p.pts||0,ast:p.ast||0,reb:p.reb||0,oreb:p.oreb||0,
+      LD[pn][gidS]={pts:p.pts||0,ast:p.ast||0,reb:rebTotal(p),oreb:p.oreb||0,
         stl:p.stl||0,blk:p.blk||0,defl:p.deflections||0,ftov:0,to:p.to||0,min:min,
         fg2m:fg2m,fg2a:fg2a,fg2pct:pctCalc(fg2m,fg2a),
         fg3m:fg3m,fg3a:fg3a,fg3pct:pctCalc(fg3m,fg3a),
@@ -2952,7 +2954,7 @@ function processGames(rawRows){
       usp_pts:uspPts,adv_pts:advPts,
       fg_pct:pctCalc(f2m+f3m,f2a+f3a),fg2_pct:pctCalc(f2m,f2a),fg3_pct:pctCalc(f3m,f3a),
       ft_pct:pctCalc(ftm_t,fta_t),
-      reb:sumP(pl,'reb'),ast:sumP(pl,'ast'),to:sumP(pl,'to'),stl:sumP(pl,'stl'),pts:uspPts});
+      reb:sumP(pl,'reb')+sumP(pl,'oreb'),ast:sumP(pl,'ast'),to:sumP(pl,'to'),stl:sumP(pl,'stl'),pts:uspPts});
 
     // ── Quinteto ──────────────────────────────────────────────────────────────
     QUINT_DATA[gidS]=computeQuintDataJS(game,uspTeamName);
