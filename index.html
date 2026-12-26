@@ -2535,6 +2535,8 @@ function elapsedEv(ev){var qB={'1Q':0,'2Q':600,'3Q':1200,'4Q':1800};var base=qB[
 function pctCalc(m,a){return a>0?Math.round(m/a*1000)/10:0;}
 // No JSON do Supabase, p.reb guarda só os rebotes DEFENSIVOS (os ofensivos ficam em p.oreb). O total é a soma dos dois.
 function rebTotal(p){return (p.reb||0)+(p.oreb||0);}
+// Jogo disputado: o atleta teve tempo em quadra ou alguma estatística. Relacionado que ficou no banco não conta nas médias por jogo.
+function jogou(p){return ['timeOnCourt','pts','reb','oreb','ast','stl','blk','to','fouls','fg2a','fg3a','fta'].some(function(k){return (+p[k]||0)>0;});}
 function pirCalc(p){var fg2a=p.fg2a||0,fg2m=p.fg2m||0,fg3a=p.fg3a||0,fg3m=p.fg3m||0,fta=p.fta||0,ftm=p.ftm||0;return(p.pts||0)+rebTotal(p)+(p.ast||0)+(p.stl||0)+(p.blk||0)+ftm-fta+fg2m-fg2a+fg3m-fg3a-(p.to||0)-(p.fouls||0);}
 function parseDt(d){if(!d)return 0;var p=d.split('/');if(p.length===3)return new Date(+p[2],+p[1]-1,+p[0]).getTime();return new Date(d).getTime();}
 function detectMyTeam(rawGames){var tc={};rawGames.forEach(function(g){(g.teams||[]).forEach(function(t){var n=(t.name||'').trim();if(n)tc[n]=(tc[n]||0)+1;});});var mx=0,mt='';Object.keys(tc).forEach(function(n){if(tc[n]>mx){mx=tc[n];mt=n;}});return mt;}
@@ -2957,7 +2959,7 @@ function processGames(rawRows){
       var fta=p.fta||0,ftm=p.ftm||0;
       var min=Math.round((p.timeOnCourt||0)/60*10)/10;
       var pir=pirCalc(p);
-      return {jogo_id:gidN,adv:gameAdv,Atleta:nome,Time:teamLbl,
+      return {jogo_id:gidN,adv:gameAdv,Atleta:nome,Time:teamLbl,JOGOU:jogou(p),
         PTS:p.pts||0,AST:p.ast||0,REB:rebTotal(p),'REB.OF':p.oreb||0,
         STL:p.stl||0,BLK:p.blk||0,DEFL:p.deflections||0,FTOV:0,TO:p.to||0,
         FG2M:fg2m,FG2A:fg2a,FG3M:fg3m,FG3A:fg3a,FTM:ftm,FTA:fta,
@@ -2976,7 +2978,7 @@ function processGames(rawRows){
       var fta=p.fta||0,ftm=p.ftm||0;
       var min=Math.round((p.timeOnCourt||0)/60*10)/10;
       if(!LD[pn])LD[pn]={};
-      LD[pn][gidS]={pts:p.pts||0,ast:p.ast||0,reb:rebTotal(p),oreb:p.oreb||0,
+      LD[pn][gidS]={jogou:jogou(p),pts:p.pts||0,ast:p.ast||0,reb:rebTotal(p),oreb:p.oreb||0,
         stl:p.stl||0,blk:p.blk||0,defl:p.deflections||0,ftov:0,to:p.to||0,min:min,
         fg2m:fg2m,fg2a:fg2a,fg2pct:pctCalc(fg2m,fg2a),
         fg3m:fg3m,fg3a:fg3a,fg3pct:pctCalc(fg3m,fg3a),
@@ -4961,7 +4963,7 @@ function playerAgg(){
   Object.keys(GS).forEach(function(gid){
     (GS[gid].usp||[]).forEach(function(r){
       var n=r.Atleta; if(!map[n])map[n]={n:n,g:0,PTS:0,REB:0,AST:0,TO:0,STL:0,BLK:0,DEFL:0,FTOV:0,PIR:0,FG2M:0,FG2A:0,FG3M:0,FG3A:0,FTM:0,FTA:0,PM:0,MIN:0};
-      var m=map[n]; m.g++; m.PTS+=+r.PTS||0; m.REB+=+r.REB||0; m.AST+=+r.AST||0; m.TO+=+r.TO||0; m.STL+=+r.STL||0;
+      var m=map[n]; if(r.JOGOU)m.g++; m.PTS+=+r.PTS||0; m.REB+=+r.REB||0; m.AST+=+r.AST||0; m.TO+=+r.TO||0; m.STL+=+r.STL||0;
       m.BLK+=+r.BLK||0; m.DEFL+=+r.DEFL||0; m.FTOV+=+r.FTOV||0; m.PIR+=+r.PIR||0;
       m.FG2M+=+r.FG2M||0; m.FG2A+=+r.FG2A||0; m.FG3M+=+r.FG3M||0; m.FG3A+=+r.FG3A||0; m.FTM+=+r.FTM||0; m.FTA+=+r.FTA||0;
       m.PM+=+r['+/-']||0; m.MIN+=+r.MIN||0;
@@ -5115,8 +5117,15 @@ window.renderLongitudinal=function(){
   var players=playerAgg();
   if(!SEL.lgPlr)SEL.lgPlr=players[0].n;
   if(!SEL.lgPlrM)SEL.lgPlrM='pts';
-  var gs=GAMES.slice().sort(function(a,b){return a.id-b.id;});
-  var vals=gs.map(function(g){var d=LD[SEL.lgPlr]&&LD[SEL.lgPlr][g.id];return d?(+d[SEL.lgPlrM]||0):0;});
+  var sel='<select class="wf-sel" onchange="SEL.lgPlr=this.value;renderLongitudinal();">'+players.map(function(p){return '<option value="'+p.n+'"'+(p.n===SEL.lgPlr?' selected':'')+'>'+p.n+'</option>';}).join('')+'</select>';
+  var selRow='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;"><span style="font-size:11px;color:'+C.mut+';text-transform:uppercase;letter-spacing:.04em;">Atleta</span>'+sel+'</div>';
+  // só os jogos que o atleta disputou: ausência não é zero
+  var gs=GAMES.filter(function(g){var d=LD[SEL.lgPlr]&&LD[SEL.lgPlr][g.id];return d&&d.jogou;}).sort(function(a,b){return a.id-b.id;});
+  if(!gs.length){
+    document.getElementById('wf-main').innerHTML=lgModeCard()+'<div class="wf-card">'+selRow+'<div style="text-align:center;padding:24px 0;font-size:13px;color:'+C.mut+';">'+SEL.lgPlr+' não entrou em quadra nos jogos selecionados.</div></div>';
+    return;
+  }
+  var vals=gs.map(function(g){return +LD[SEL.lgPlr][g.id][SEL.lgPlrM]||0;});
   // mesmas dimensões e helpers do modo Time
   var W=760,H=330,padL=52,padR=30,padT=34,padB=58;
   var plotW=W-padL-padR, plotH=H-padT-padB;
@@ -5144,17 +5153,16 @@ window.renderLongitudinal=function(){
   var legBandP=wfShowBand(stP)?'<span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:13px;height:9px;border-radius:2px;background:'+priColP+';opacity:.14;"></span>Média ± 1 desvio</span><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="9"><circle cx="7.5" cy="4.5" r="3.4" fill="'+priColP+'"/></svg>Fora da faixa</span>':'<span style="display:inline-flex;align-items:center;gap:6px;"><svg width="18" height="9"><line x1="1" y1="4.5" x2="17" y2="4.5" stroke="'+priColP+'" stroke-width="1.6" stroke-dasharray="4 3" opacity=".7"/></svg>Média da temporada</span>';
   legBandP+='<span style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="9"><circle cx="7.5" cy="4.5" r="3.4" fill="#fff" stroke="'+priColP+'" stroke-width="2"/></svg>Jogo</span>';
   var chips=Object.keys(PLR_METRICS).map(function(k){var on=k===SEL.lgPlrM;return '<button class="wf-chip'+(on?' on':'')+'" onclick="SEL.lgPlrM=\''+k+'\';renderLongitudinal();">'+PLR_METRICS[k]+'</button>';}).join('');
-  var sel='<select class="wf-sel" onchange="SEL.lgPlr=this.value;renderLongitudinal();">'+players.map(function(p){return '<option value="'+p.n+'"'+(p.n===SEL.lgPlr?' selected':'')+'>'+p.n+'</option>';}).join('')+'</select>';
   var html=lgModeCard()
     +'<div class="wf-card" style="margin-bottom:16px;">'
-    +'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;"><span style="font-size:11px;color:'+C.mut+';text-transform:uppercase;letter-spacing:.04em;">Atleta</span>'+sel+'</div>'
+    +selRow
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">'+chips+'</div>'
     +'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;row-gap:8px;gap:16px;margin-bottom:4px;">'
     +'<span style="font-size:14px;font-weight:600;">'+SEL.lgPlr+' — '+PLR_METRICS[SEL.lgPlrM]+' por jogo</span>'
     +wfKpiPills([{lab:'Média',val:fmtVP(stP.mean)},{lab:'Último',val:fmtVP(stP.last)+' '+(stP.last>stP.mean?'↑':stP.last<stP.mean?'↓':'→'),tone:stP.last>=stP.mean?'good':'bad'}])
     +'</div>'
     +'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;row-gap:6px;gap:14px;margin-bottom:6px;">'
-    +'<span class="wf-zonelegend"><span class="wf-dot" style="background:'+priColP+';border-radius:50%;"></span>'+SEL.lgPlr+' — '+PLR_METRICS[SEL.lgPlrM]+'</span>'
+    +'<span class="wf-zonelegend"><span class="wf-dot" style="background:'+priColP+';border-radius:50%;"></span>'+SEL.lgPlr+' — '+PLR_METRICS[SEL.lgPlrM]+' ('+gs.length+' jogo'+(gs.length!==1?'s':'')+')</span>'
     +'<span style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:'+C.mut2+';">'+legBandP+'</span>'
     +'</div>'
     +(wfGcCompact(wfGcW())?wfLgMobileHolder():'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;overflow:visible;">'+gridP+axisP+labelsP+seriesP+'</svg>')+'</div>';
@@ -5175,7 +5183,7 @@ window.setPlrView=function(v){SEL.plrView=v;paintPlayer();};
 // Grade de 3 colunas: o eixo zero fica alinhado em todas as linhas. Jogo sem o atleta no box score: "não jogou".
 function wfSaldoBars(name,gids,maxAbs){
   var rows=gids.map(function(g){
-    var d=LD[name]&&LD[name][g.id];
+    var d=LD[name]&&LD[name][g.id]; if(d&&!d.jogou)d=null;   // ficou no banco: "não jogou"
     var pm=d?(d.pm||0):0, col=pm>0?C.good:pm<0?C.bad:C.mut, w=Math.abs(pm)/maxAbs*50;
     var bar=(!d||!pm)?'':'<div style="position:absolute;top:0;height:100%;background:'+col+';'+(pm<0?'right:50%;border-radius:4px 0 0 4px;':'left:50%;border-radius:0 4px 4px 0;')+'width:'+w+'%;"></div>';
     var val=d?'<span style="font-size:13px;font-weight:700;color:'+col+';text-align:right;font-variant-numeric:tabular-nums;">'+(pm>0?'+':'')+pm+'</span>'
@@ -5741,7 +5749,7 @@ window.paintPlayer = function(){
   _paintPlayer4();
   var players=playerAgg(), p=players.filter(function(x){return x.n===SEL.plr;})[0]; if(!p)return;
   var gids=GAMES.slice().sort(function(a,b){return a.id-b.id;}).map(function(g){return g.id;})
-    .filter(function(gid){return LD[p.n]&&LD[p.n][gid];});
+    .filter(function(gid){return LD[p.n]&&LD[p.n][gid]&&LD[p.n][gid].jogou;});
   var el=document.getElementById('plr-detail'); if(!el)return;
   var html='';
 
@@ -5773,10 +5781,10 @@ window.paintPlayer = function(){
 
   /* Pontos por quarto — gráfico de linhas (Total + Média/jogo) */
   var qd=PLRQPT[p.n];
-  if(qd && Object.keys(qd).length){
+  if(qd && p.g){
     var tot=[0,0,0,0];
     Object.keys(qd).forEach(function(gid){ (qd[gid]||[]).forEach(function(v,i){tot[i]+=v;}); });
-    var gN=Object.keys(qd).length;
+    var gN=p.g||1;   // jogos disputados
     var avg=tot.map(function(v){return v/gN;});
     var _pw=wfPlrW(), _gm=wfGcCompact(_pw); // card estreito (celular ou tablet): largura real do card (decisões D-09 e D-14)
     var LW=_gm?(wfLgIsMobile()?wfGcW():_pw):760,LH=_gm?250:300,lpadL=_gm?40:46,lpadR=_gm?16:26,lpadT=_gm?30:36,lpadB=_gm?40:46;
