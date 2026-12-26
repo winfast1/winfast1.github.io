@@ -2818,6 +2818,45 @@ function wfQuintGame(game, usName){
   }catch(err){ return {r:null, ui:0, comp:(game.competitionName||'').trim(), year:'', incomplete:false, err:String(err)}; }
 }
 
+// ── NOMES DE ATLETAS DIGITADOS DE FORMAS DIFERENTES ────────────────────────────
+// Nome exibido no relatório → outras grafias da MESMA pessoa no Supabase. Vale só para o time indicado (adversários podem ter
+// nomes iguais). O dado do Supabase não muda: a troca é feita numa cópia da partida. Para uma grafia nova, acrescente-a à lista.
+var WF_APELIDOS={'Med Usp':{
+  'Leozão':['Leozao'],
+  'Henricão':['Henrique'],
+  'McLovin':['Mc love'],
+  'Bortoleto':['Gabriel Barros','Gabriel'],
+  'Cebola':['Cebolinha'],
+  'Melão':['Melao']
+}};
+function wfUnificarNomes(game,idx){
+  var teams=game.teams||[], team=teams[idx], lista=team&&WF_APELIDOS[(team.name||'').trim()];
+  if(!lista)return game;
+  var norm=function(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');};
+  var oficial={}; Object.keys(lista).forEach(function(n){lista[n].forEach(function(a){oficial[norm(a)]=n;});});
+  var elenco=(team.players||[]).map(function(p){return stripPfx(p.name);});
+  var novo=elenco.map(function(n){return oficial[norm(n)]||n;});
+  // duas grafias no mesmo jogo seriam duas pessoas: nesse caso o nome digitado é mantido
+  novo=novo.map(function(n,i){return n!==elenco[i]&&novo.filter(function(x){return x===n;}).length>1?elenco[i]:n;});
+  if(novo.every(function(n,i){return n===elenco[i];}))return game;
+  // o log usa "#NN PrimeiroNome": a troca vale pelo nome completo ou pelo primeiro nome, se só um atleta do jogo o tiver
+  var troca={}, prim=elenco.map(function(n){return norm(n).split(' ')[0];});
+  elenco.forEach(function(n,i){if(novo[i]!==n&&prim.filter(function(x){return x===prim[i];}).length===1)troca[prim[i]]=novo[i];});
+  elenco.forEach(function(n,i){if(novo[i]!==n)troca[norm(n)]=novo[i];});
+  function rot(s){var m=/^(\s*#\S+\s+)?(.*)$/.exec(s||''), n=m&&troca[norm(m[2])]; return n?(m[1]||'')+n:s;}
+  var nomeTime=(team.name||'').trim();
+  return Object.assign({},game,{
+    teams:teams.map(function(t,k){return k!==idx?t:Object.assign({},t,{players:(t.players||[]).map(function(p,i){
+      return Object.assign({},p,{name:novo[i]===elenco[i]?p.name:rot(p.name),nomeDigitado:elenco[i],
+        shots:(p.shots||[]).map(function(s){return s.assistedBy?Object.assign({},s,{assistedBy:rot(s.assistedBy)}):s;})});
+    })});}),
+    log:(game.log||[]).map(function(e){
+      if((e.team||'').trim()!==nomeTime)return e;
+      return Object.assign({},e,{player:rot(e.player),action:(e.action||'').replace(/(↕ Saiu →\s*)(.+)$/,function(_,a,b){return a+rot(b);})});
+    })
+  });
+}
+
 // ── PROCESSGAMES: PORTA TODA A LÓGICA PYTHON PARA O BROWSER ───────────────────
 function processGames(rawRows){
   GM=[];GS={};TL={};TLG=[];LD={};PLRQPT={};SHOTS=[];QUINT_DATA={};QADV={};PLS=[];
@@ -2852,6 +2891,7 @@ function processGames(rawRows){
     var teams=game.teams||[];
     var uspIdx=teams.findIndex(function(t){var n=(t.name||'').trim();return n===myTeam||n===myTeam.trim();});
     if(uspIdx<0)uspIdx=0;
+    game=wfUnificarNomes(game,uspIdx); teams=game.teams||[];   // grafias diferentes do mesmo atleta
     var advIdx=1-uspIdx;
     var uspTeam=teams[uspIdx]||{};
     var advTeam=teams[advIdx]||{};
@@ -2902,7 +2942,7 @@ function processGames(rawRows){
       var pname=stripPfx(p.name);plsSet[pname]=true;
       (p.shots||[]).forEach(function(sh){
         var zone=sh.zone||(sh.three?'3pts':'2pts');
-        SHOTS.push({sid:gidN+'-'+(shotSeq++),jogo_id:gidN,adv:advName,Atleta:pname,Time:uspTeamName.trim(),
+        SHOTS.push({sid:gidN+'-'+(shotSeq++),jogo_id:gidN,adv:advName,Atleta:pname,AtletaDigitado:p.nomeDigitado||pname,Time:uspTeamName.trim(),
           Quarto:sh.q,Tempo:sh.time||'',
           X_pct:Math.round((sh.x||0)*100)/100,Y_pct:Math.round((sh.y||0)*100)/100,
           Convertido:sh.made?'Sim':'Não',Tipo:zone,Subtipo:zone,
@@ -6129,7 +6169,8 @@ document.addEventListener('keydown',function(ev){
 if(window.WFVideo){
   WFVideo.init({
     getGame:function(gid){var g=GM.filter(function(x){return x.id===gid;})[0];return g?{id:g.id,name:g.rowName,usp:g.usp,adv:g.adv,date:g.date}:null;},
-    getShots:function(gid){return SHOTS.filter(function(s){return s.jogo_id===gid&&s.Time===MY_TEAM;});},
+    // os clipes foram nomeados com a grafia digitada no jogo: o vínculo usa essa grafia, não o nome unificado
+    getShots:function(gid){return SHOTS.filter(function(s){return s.jogo_id===gid&&s.Time===MY_TEAM;}).map(function(s){return Object.assign({},s,{Atleta:s.AtletaDigitado||s.Atleta});});},
     getShot:function(sid){for(var i=0;i<SHOTS.length;i++)if(SHOTS[i].sid===sid)return SHOTS[i];return null;},
     paintDots:function(shots,id){paintDots(shots,id);},
     isManageView:function(){return !!document.getElementById('wfv-panel-sc');},
