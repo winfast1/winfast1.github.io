@@ -2829,7 +2829,8 @@ var WF_APELIDOS={'Med Usp':{
   'McLovin':['Mc love'],
   'Bortoleto':['Gabriel Barros','Gabriel'],
   'Cebola':['Cebolinha'],
-  'Melão':['Melao']
+  'Melão':['Melao'],
+  'Yuri':['#Yu 11']   // nome e número digitados trocados: com "#número nome", só esse par exato é reconhecido
 }};
 function wfUnificarNomes(game,idx){
   var teams=game.teams||[], team=teams[idx], lista=team&&WF_APELIDOS[(team.name||'').trim()];
@@ -2837,7 +2838,7 @@ function wfUnificarNomes(game,idx){
   var norm=function(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');};
   var oficial={}; Object.keys(lista).forEach(function(n){lista[n].forEach(function(a){oficial[norm(a)]=n;});});
   var elenco=(team.players||[]).map(function(p){return stripPfx(p.name);});
-  var novo=elenco.map(function(n){return oficial[norm(n)]||n;});
+  var novo=elenco.map(function(n,i){return oficial[norm(n)]||oficial[norm('#'+team.players[i].number+' '+n)]||n;});
   // duas grafias no mesmo jogo seriam duas pessoas: nesse caso o nome digitado é mantido
   novo=novo.map(function(n,i){return n!==elenco[i]&&novo.filter(function(x){return x===n;}).length>1?elenco[i]:n;});
   if(novo.every(function(n,i){return n===elenco[i];}))return game;
@@ -2845,11 +2846,12 @@ function wfUnificarNomes(game,idx){
   var troca={}, prim=elenco.map(function(n){return norm(n).split(' ')[0];});
   elenco.forEach(function(n,i){if(novo[i]!==n&&prim.filter(function(x){return x===prim[i];}).length===1)troca[prim[i]]=novo[i];});
   elenco.forEach(function(n,i){if(novo[i]!==n)troca[norm(n)]=novo[i];});
-  function rot(s){var m=/^(\s*#\S+\s+)?(.*)$/.exec(s||''), n=m&&troca[norm(m[2])]; return n?(m[1]||'')+n:s;}
+  function soNum(s){return /^\d+$/.test(String(s).trim());}   // o "nome" digitado era o número da camisa
+  function rot(s){var m=/^(\s*#\S+\s+)?(.*)$/.exec(s||''), n=m&&troca[norm(m[2])]; return n?(m[1]?(soNum(m[2])?'#'+m[2].trim()+' ':m[1]):'')+n:s;}
   var nomeTime=(team.name||'').trim();
   return Object.assign({},game,{
     teams:teams.map(function(t,k){return k!==idx?t:Object.assign({},t,{players:(t.players||[]).map(function(p,i){
-      return Object.assign({},p,{name:novo[i]===elenco[i]?p.name:rot(p.name),nomeDigitado:elenco[i],
+      return Object.assign({},p,{name:novo[i]===elenco[i]?p.name:rot(p.name),nomeDigitado:elenco[i],number:novo[i]!==elenco[i]&&soNum(elenco[i])?elenco[i]:p.number,
         shots:(p.shots||[]).map(function(s){return s.assistedBy?Object.assign({},s,{assistedBy:rot(s.assistedBy)}):s;})});
     })});}),
     log:(game.log||[]).map(function(e){
